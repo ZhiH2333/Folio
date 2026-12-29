@@ -15,3 +15,5 @@ P0-001 至 004 已審查。產品負責人批准 ADR 01–04，git diff --check 
 採 Electron，使用 npm 鎖檔與 npm ci 重建，Prettier、ESLint、TypeScript strict 檢查後以 Vite 構建介面、Forge 封裝。Vitest 檢查純邏輯與真實臨時目錄，Playwright 配合原生打包版人工檢查。各平台分開留存命令、退出狀態與產物校驗值。日誌採本機輪替與脫敏，交付時提供實際位置。每 TODO 小型本地提交，先檢查差異與測試，回退用反向提交並另保護使用者資料。未批准不推送。
 
 - P1-001 · 建立可重啟的桌面骨架。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。Forge Linux 包實際重開兩次。官方 Electron zip 由 curl 取得並比對 npm 內 SHA256。 下一步 P1-002。前一提交 f949e37。
+
+- P1-002 · 建立與重開站點。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。只替換原生選目錄對話框，實際磁碟讀寫。 下一步 P1-003。前一提交 74056cb。
