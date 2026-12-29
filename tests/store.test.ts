@@ -120,3 +120,21 @@ test("fail closed and retry", async () => {
   fs.writeFileSync(join(root, "site.json"), "{}");
   expect(() => generate(root, out)).toThrow("格式");
 });
+test("navigation pages, metadata and draft exclusion", () => {
+  const root = temp();
+  workspace(root, true);
+  save(root, { ...blank, draft: true, title: "private" });
+  const p = save(root, {
+    ...blank,
+    page: true,
+    tags: "旅行",
+    category: "遊記",
+  });
+  const { dir } = generate(root, temp());
+  const html = fs.readFileSync(join(dir, "index.html"), "utf8");
+  expect(html).not.toContain("private");
+  expect(html).toContain("<nav><p><a");
+  expect(fs.readFileSync(join(dir, p.slug + ".html"), "utf8")).toContain(
+    "遊記 · 旅行",
+  );
+});

@@ -3,6 +3,10 @@ import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Site, Post, Action } from "./api";
 const blank: Post = {
+  draft: false,
+  page: false,
+  category: "",
+  tags: "",
   title: "",
   body: "",
   id: "",
@@ -11,13 +15,14 @@ const blank: Post = {
   updated: "",
 };
 function App() {
+  const [q, search] = useState("");
   const [url, setUrl] = useState("");
   const [site, setSite] = useState<Site>();
   const [error, setError] = useState("");
   const [post, setPost] = useState(blank);
   const [busy, setBusy] = useState(false);
   const original = site?.posts.find((p) => p.id === post.id) ?? blank;
-  const dirty = post.title !== original.title || post.body !== original.body;
+  const dirty = JSON.stringify(post) !== JSON.stringify(original);
   async function run(action: Action, copy = false) {
     if (busy) return;
     setBusy(true);
@@ -108,18 +113,33 @@ function App() {
         <button disabled={busy} onClick={() => select(blank)}>
           ＋ 新文章
         </button>
+        <input
+          type="search"
+          aria-label="搜尋"
+          placeholder="搜尋文章或標籤"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+        />
         <nav>
           {site.posts.length === 0 && <p>尚無文章</p>}
-          {site.posts.map((p) => (
-            <button
-              key={p.id}
-              disabled={busy}
-              aria-current={p.id === post.id}
-              onClick={() => select(p)}
-            >
-              {p.title}
-            </button>
-          ))}
+          {site.posts
+            .filter((p) =>
+              [p.title, p.body, p.tags, p.category]
+                .join(" ")
+                .toLowerCase()
+                .includes(q.toLowerCase()),
+            )
+            .map((p) => (
+              <button
+                key={p.id}
+                disabled={busy}
+                aria-current={p.id === post.id}
+                onClick={() => select(p)}
+              >
+                {p.draft ? "草稿 · " : p.page ? "頁面 · " : ""}
+                {p.title}
+              </button>
+            ))}
         </nav>
         <button disabled={busy} onClick={() => select()}>
           關閉站點
@@ -170,6 +190,45 @@ function App() {
             value={post.title}
             onChange={(e) => setPost({ ...post, title: e.target.value })}
           />
+          <details>
+            <summary>內容設定{post.draft ? "（草稿，不生成）" : ""}</summary>
+            <fieldset disabled={busy}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={post.draft}
+                  onChange={(e) =>
+                    setPost({ ...post, draft: e.target.checked })
+                  }
+                />
+                草稿
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={post.page}
+                  onChange={(e) => setPost({ ...post, page: e.target.checked })}
+                />
+                導航頁面
+              </label>
+              <label>
+                分類
+                <input
+                  value={post.category}
+                  onChange={(e) =>
+                    setPost({ ...post, category: e.target.value })
+                  }
+                />
+              </label>
+              <label>
+                標籤
+                <input
+                  value={post.tags}
+                  onChange={(e) => setPost({ ...post, tags: e.target.value })}
+                />
+              </label>
+            </fieldset>
+          </details>
           <textarea
             aria-label="正文"
             placeholder="用 Markdown 寫下第一段…"

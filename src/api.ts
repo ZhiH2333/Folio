@@ -12,6 +12,10 @@ declare global {
   }
 }
 export type Post = {
+  draft?: boolean;
+  page?: boolean;
+  tags?: string;
+  category?: string;
   id: string;
   title: string;
   slug: string;

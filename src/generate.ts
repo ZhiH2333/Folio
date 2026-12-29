@@ -20,9 +20,11 @@ export function generate(root: string, parent: string) {
     "請選站點外的輸出位置",
   );
   const dir = fs.mkdtempSync(join(parent, "folio-"));
-  const posts = list(root);
+  const all = list(root);
+  const posts = all.filter((p) => !p.draft);
   const files = ["index.html", ...posts.map((p) => p.slug + ".html")];
-  const links = [];
+  const links: string[] = [],
+    pages: string[] = [];
   for (const p of posts) {
     const tokens = md.parse(p.body, {});
     for (const block of tokens)
@@ -58,16 +60,29 @@ export function generate(root: string, parent: string) {
     const body = md.renderer.render(tokens, md.options, {});
     fs.writeFileSync(
       join(dir, name),
-      page(p.title, '<a href="index.html">返回首頁</a>' + body),
+      page(
+        p.title,
+        '<a href="index.html">返回首頁</a>' +
+          "<small>" +
+          escape([p.category, p.tags].filter(Boolean).join(" · ")) +
+          "</small>" +
+          body,
+      ),
       { flag: "wx" },
     );
-    links.push('<p><a href="' + name + '">' + escape(p.title) + "</a></p>");
+    (p.page ? pages : links).push(
+      '<p><a href="' + name + '">' + escape(p.title) + "</a></p>",
+    );
   }
-  fs.writeFileSync(join(dir, "index.html"), page(site.title, links.join("")), {
-    flag: "wx",
-  });
+  fs.writeFileSync(
+    join(dir, "index.html"),
+    page(site.title, "<nav>" + pages.join("") + "</nav>" + links.join("")),
+    {
+      flag: "wx",
+    },
+  );
   requireValid(
-    JSON.stringify(posts) === JSON.stringify(list(root)) &&
+    JSON.stringify(all) === JSON.stringify(list(root)) &&
       workspace(root).title === site.title,
     "內容變更，請重新生成",
   );

@@ -11,7 +11,24 @@ export function decode(bytes: Buffer, name: string): Post {
   const meta = parse(parts[1], { maxAliasCount: 0, schema: "core" });
   const { id, title, slug, updated } = meta;
   requireValid(
-    Object.keys(meta).length === 4 &&
+    Object.keys(meta).every((k) =>
+      [
+        "id",
+        "title",
+        "slug",
+        "updated",
+        "draft",
+        "page",
+        "tags",
+        "category",
+      ].includes(k),
+    ) &&
+      ["draft", "page"].every(
+        (k) => !(k in meta) || typeof meta[k] === "boolean",
+      ) &&
+      ["tags", "category"].every(
+        (k) => !(k in meta) || typeof meta[k] === "string",
+      ) &&
       typeof id === "string" &&
       uuid.test(id) &&
       id + ".md" === name &&
@@ -29,6 +46,10 @@ export function decode(bytes: Buffer, name: string): Post {
     slug,
     updated,
     body: text.slice(parts[0].length),
+    draft: meta.draft ?? false,
+    page: meta.page ?? false,
+    category: meta.category ?? "",
+    tags: meta.tags ?? "",
     revision: createHash("sha256").update(bytes).digest("hex"),
   };
 }
@@ -63,6 +84,10 @@ export function save(root: string, input: Post) {
   const bytes = Buffer.from(
     "---\n" +
       stringify({
+        draft: input.draft ?? false,
+        page: input.page ?? false,
+        tags: input.tags ?? "",
+        category: input.category ?? "",
         id,
         title: input.title,
         slug: prior?.slug ?? id,
