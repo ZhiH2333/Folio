@@ -48,6 +48,14 @@ for (let i = 0; i < 2; i++) {
       assert.equal(await page.getByLabel("正文").inputValue(), "保留文字");
       await page.getByLabel("正文").fill("**雨後**");
     }
+    await page.getByText("生成網站").click();
+    const preview = page.getByText("本機預覽");
+    await preview.waitFor({ timeout: 6000 });
+    const url = await preview.getAttribute("title");
+    const home = await (await fetch(url)).text();
+    const link = home.match(/href="([^"]+.html)"/)[1];
+    assert.match(await (await fetch(url + link)).text(), /<strong>雨後/);
+    assert.equal((await fetch(url + "site.json")).status, 404);
     console.log("desktop launch", i + 1);
   } finally {
     await app.close();

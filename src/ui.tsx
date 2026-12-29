@@ -11,6 +11,7 @@ const blank: Post = {
   updated: "",
 };
 function App() {
+  const [url, setUrl] = useState("");
   const [site, setSite] = useState<Site>();
   const [error, setError] = useState("");
   const [post, setPost] = useState(blank);
@@ -25,6 +26,7 @@ function App() {
         siteId: site?.id,
         post: copy ? { ...post, id: "" } : post,
       });
+      if (action !== "preview") setUrl(result.url || "");
       setError(result.error || "");
       if (result.site) {
         setSite(result.site);
@@ -72,7 +74,10 @@ function App() {
     if (dirty && !confirm("放棄未保存內容？取消可返回保存。")) return;
     setError("");
     setPost(p ?? blank);
-    if (!p) setSite(undefined);
+    if (!p) {
+      run("close");
+      setSite(undefined);
+    }
   }
   const alert = error && <p role="alert">{error}</p>;
   if (!site)
@@ -141,6 +146,18 @@ function App() {
           {error && dirty && (
             <button disabled={busy} onClick={() => run("save", true)}>
               另存新文章
+            </button>
+          )}
+          <button disabled={busy || dirty} onClick={() => run("build")}>
+            生成網站
+          </button>
+          {url && (
+            <button
+              title={url}
+              disabled={busy || dirty}
+              onClick={() => run("preview")}
+            >
+              本機預覽
             </button>
           )}
         </header>

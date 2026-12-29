@@ -1,0 +1,68 @@
+import { Worker } from "node:worker_threads";
+import { createServer } from "node:http";
+import { join, extname } from "node:path";
+import { randomUUID } from "node:crypto";
+import { read, Problem, folder } from "./store";
+type Output = { dir: string; files: string[] };
+export function build(root: string, parent: string) {
+  return new Promise<Output>((resolve, reject) => {
+    const w = new Worker(join(__dirname, "worker.cjs"), {
+      workerData: { root, parent },
+    });
+    w.once("message", (r) =>
+      r.error ? reject(new Problem(r.error)) : resolve(r),
+    );
+    w.once("error", reject);
+    w.once("exit", () => reject(new Problem("生成程序中止")));
+  });
+}
+export async function serve({ dir, files }: Output) {
+  const prefix = "/" + randomUUID() + "/";
+  let host = "";
+  const server = createServer((req, res) => {
+    try {
+      if (
+        req.headers.host !== host ||
+        !["GET", "HEAD"].includes(req.method || "") ||
+        !req.url?.startsWith(prefix)
+      )
+        throw Error();
+      const file =
+        decodeURIComponent(req.url.slice(prefix.length)) || "index.html";
+      if (!files.includes(file)) throw Error();
+      folder(dir);
+      if (file.includes("/")) folder(join(dir, "media"));
+      const bytes = read(join(dir, file), 30000000);
+      const ext = extname(file).slice(1);
+      res.writeHead(200, {
+        "Content-Type":
+          ext === "html"
+            ? "text/html; charset=utf-8"
+            : "image/" + (ext === "jpg" ? "jpeg" : ext),
+        "Content-Security-Policy":
+          "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      });
+      res.end(bytes);
+    } catch {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise<void>((ok, fail) => {
+    server.once("error", fail);
+    server.listen(0, "127.0.0.1", ok);
+  });
+  const addr = server.address();
+  if (!addr || typeof addr === "string") throw Error();
+  host = "127.0.0.1:" + addr.port;
+  return {
+    url: "http://" + host + prefix,
+    stop: () => {
+      server.close();
+      server.closeAllConnections();
+    },
+  };
+}

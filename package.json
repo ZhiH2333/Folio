@@ -5,7 +5,7 @@
   "private": true,
   "main": "dist/main.cjs",
   "scripts": {
-    "build": "tsc --noEmit && vite build --base=./ && esbuild src/main.ts src/preload.ts --bundle --platform=node --external:electron --outdir=dist --out-extension:.js=.cjs",
+    "build": "tsc --noEmit && vite build --base=./ && esbuild src/main.ts src/preload.ts src/worker.ts --bundle --platform=node --external:electron --outdir=dist --out-extension:.js=.cjs",
     "start": "npm run build && electron .",
     "package": "npm run build && electron-forge package",
     "test": "vitest run",

@@ -1,3 +1,5 @@
+import { build, serve } from "./preview";
+import { shell } from "electron";
 import { save } from "./posts";
 import type { Post } from "./api";
 import { list } from "./posts";
@@ -43,6 +45,12 @@ import { realpathSync } from "node:fs";
 import type { Result, Action } from "./api";
 function register(win: BrowserWindow) {
   let current: ReturnType<typeof workspace> | undefined;
+  let preview: Awaited<ReturnType<typeof serve>> | undefined;
+  function stop() {
+    preview?.stop();
+    preview = undefined;
+  }
+  win.on("closed", stop);
   let busy = false;
   ipcMain.handle(
     "folio",
@@ -55,13 +63,32 @@ function register(win: BrowserWindow) {
         return { error: "操作中" };
       busy = true;
       try {
-        if (action === "save") {
+        if (action === "close") {
+          stop();
+          current = undefined;
+          return {};
+        }
+        if (action === "build" || action === "preview" || action === "save") {
           requireValid(
             current &&
               current.id === data.siteId &&
               workspace(current.root).id === current.id,
             "請重新開啟站點",
           );
+          if (action === "preview") {
+            requireValid(preview, "請先生成");
+            await shell.openExternal(preview.url);
+            return {};
+          }
+          stop();
+          if (action === "build") {
+            const out = await build(
+              current.root,
+              realpathSync(app.getPath("userData")),
+            );
+            preview = await serve(out);
+            return { url: preview.url };
+          }
           return { saved: save(current.root, data.post) };
         }
         requireValid(action === "open" || action === "create", "未知操作");
