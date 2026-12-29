@@ -16,6 +16,7 @@ const blank: Post = {
 };
 function App() {
   const [q, search] = useState("");
+  const [generated, setGenerated] = useState("");
   const [url, setUrl] = useState("");
   const [site, setSite] = useState<Site>();
   const [error, setError] = useState("");
@@ -32,6 +33,7 @@ function App() {
         siteId: site?.id,
         post: copy ? { ...post, id: "" } : post,
       });
+      if (result.url) setGenerated(new Date().toLocaleTimeString());
       if (action !== "preview") setUrl(result.url || "");
       setError(result.error || "");
       if (result.image)
@@ -40,6 +42,7 @@ function App() {
           body: post.body + "\n![圖片](" + result.image + ")\n",
         });
       if (result.site) {
+        search("");
         setSite(result.site);
         setPost(result.site.posts[0] ?? blank);
       }
@@ -221,6 +224,11 @@ function App() {
           <button disabled={busy} onClick={() => run("image")}>
             附加圖片
           </button>
+          {url && (
+            <small>
+              {dirty ? "尚未生成最新修改" : "上次生成 " + generated}
+            </small>
+          )}
         </header>
         {alert}
         <article>

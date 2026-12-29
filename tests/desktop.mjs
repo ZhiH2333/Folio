@@ -70,6 +70,24 @@ for (let i = 0; i < 2; i++) {
       await edit("恢復");
       await preview.waitFor({ timeout: 6000 });
     }
+    if (i) {
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].setSize(560, 520),
+      );
+      await page.getByLabel("搜尋").fill("無此標題");
+      assert.equal(await page.locator("nav button").count(), 0);
+      await page.getByLabel("搜尋").fill("");
+      await page.getByText(/內容設定/).click();
+      await page.getByLabel("標籤").fill("行旅");
+      await page.getByLabel("正文").fill("山徑".repeat(5000));
+      await page.keyboard.press("ControlOrMeta+s");
+      await page.getByText(/已保存/).waitFor({ timeout: 4000 });
+      assert.ok(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
+      if (process.env.CAPTURE)
+        await page.screenshot({ path: process.env.CAPTURE });
+    }
     console.log("desktop launch", i + 1);
   } finally {
     await app.close();
