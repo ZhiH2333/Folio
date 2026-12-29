@@ -2,6 +2,14 @@ import "./style.css";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Site, Post, Action } from "./api";
+import {
+  ArticlesView,
+  TermsView,
+  MenusView,
+  MediaView,
+  ThemeView,
+  SettingsView,
+} from "./views";
 const blank: Post = {
   draft: false,
   page: false,
@@ -14,6 +22,16 @@ const blank: Post = {
   slug: "",
   updated: "",
 };
+const pages = [
+  ["articles", "文章"],
+  ["menus", "選單"],
+  ["categories", "分類"],
+  ["tags", "標籤"],
+  ["media", "媒體"],
+  ["theme", "主題"],
+  ["settings", "配置"],
+] as const;
+type Page = (typeof pages)[number][0];
 function App() {
   const [report, setReport] = useState("");
   const [q, search] = useState("");
@@ -23,6 +41,8 @@ function App() {
   const [error, setError] = useState("");
   const [post, setPost] = useState(blank);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState<Page>("articles");
+  const [editing, setEditing] = useState(false);
   const original = site?.posts.find((p) => p.id === post.id) ?? blank;
   const dirty = (Object.keys(post) as (keyof Post)[]).some(
     (k) => post[k] !== original[k],
@@ -41,23 +61,27 @@ function App() {
       if (result.report || action === "inspect" || result.site)
         setReport(result.report || "");
       setError(result.error || "");
-      if (result.image)
+      if (result.image && page === "articles" && editing)
         setPost({
           ...post,
           body: post.body + "\n![圖片](" + result.image + ")\n",
         });
       if (result.site) {
-        search("");
         setSite(result.site);
-        setPost(result.site.posts[0] ?? blank);
+        if (action === "restore" || action === "open" || action === "create" || action === "migrate") {
+          search("");
+          setPage("articles");
+          setEditing(false);
+          setPost(result.site.posts[0] ?? blank);
+        } else if (post.id) {
+          const next = result.site.posts.find((p) => p.id === post.id);
+          if (next && !dirty) setPost(next);
+        }
       }
       const saved = result.saved;
-      if (saved && site) {
+      if (saved) {
         setPost(saved);
-        setSite({
-          ...site,
-          posts: [saved, ...site.posts.filter((p) => p.id !== saved.id)],
-        });
+        setEditing(true);
       }
     } catch {
       setError("操作中斷，請核對檔案");
@@ -92,14 +116,16 @@ function App() {
       window.removeEventListener("beforeunload", leave);
     };
   });
-  function select(p?: Post) {
-    if (dirty && !confirm("放棄未保存內容？取消可返回保存。")) return;
+  function guard() {
+    if (dirty && !confirm("放棄未保存內容？取消可返回保存。")) return false;
     setError("");
-    setPost(p ?? blank);
-    if (!p) {
-      run("close");
-      setSite(undefined);
-    }
+    return true;
+  }
+  function go(next: Page) {
+    if (!guard()) return;
+    setPage(next);
+    setEditing(false);
+    setPost(blank);
   }
   const alert = error && <p role="alert">{error}</p>;
   if (!site)
@@ -141,73 +167,27 @@ function App() {
         <p className="path" title={site.root}>
           {site.root}
         </p>
-        <p className="path">站點 ID 來自 site.json</p>
-        <details>
-          <summary>站點設定</summary>
-          <form
-            key={site.title + site.theme}
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(
-                "settings",
-                false,
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-            }}
-          >
-            <label>
-              站名
-              <input
-                name="title"
-                defaultValue={site.title}
-                required
-                maxLength={150}
-              />
-            </label>
-            <label>
-              主題
-              <select name="theme" defaultValue={site.theme}>
-                <option value="blue">海藍</option>
-                <option value="forest">松綠</option>
-              </select>
-            </label>
-            <button disabled={busy || dirty}>套用設定</button>
-          </form>
-        </details>
-        <button disabled={busy} onClick={() => select(blank)}>
-          ＋ 新文章
+        <button
+          disabled={busy}
+          onClick={() => {
+            if (!guard()) return;
+            run("open");
+          }}
+        >
+          切換工作區
         </button>
-        <input
-          type="search"
-          aria-label="搜尋"
-          placeholder="搜尋文章或標籤"
-          value={q}
-          onChange={(e) => search(e.target.value)}
-        />
-        <nav>
-          {site.posts.length === 0 && <p>尚無文章</p>}
-          {site.posts
-            .filter((p) =>
-              [p.title, p.body, p.tags, p.category]
-                .join(" ")
-                .toLowerCase()
-                .includes(q.toLowerCase()),
-            )
-            .map((p) => (
-              <button
-                key={p.id}
-                disabled={busy}
-                aria-current={p.id === post.id}
-                onClick={() => select(p)}
-              >
-                {p.draft ? "草稿 · " : p.page ? "頁面 · " : ""}
-                {p.title}
-              </button>
-            ))}
+        <nav aria-label="站點模組">
+          {pages.map(([id, label]) => (
+            <button
+              key={id}
+              disabled={busy}
+              aria-current={page === id}
+              onClick={() => go(id)}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
-        <button disabled={busy} onClick={() => select()}>
-          關閉站點
-        </button>
       </aside>
       <section>
         <header>
@@ -218,7 +198,9 @@ function App() {
                 ? "未保存"
                 : post.id
                   ? "已保存 " + new Date(post.updated).toLocaleTimeString()
-                  : "新文章"}
+                  : editing
+                    ? "新文章"
+                    : "就緒"}
           </span>
           <button
             disabled={busy || !dirty}
@@ -249,9 +231,11 @@ function App() {
               查看產物
             </button>
           )}
-          <button disabled={busy} onClick={() => run("image")}>
-            附加圖片
-          </button>
+          {page === "articles" && editing && (
+            <button disabled={busy} onClick={() => run("image")}>
+              附加圖片
+            </button>
+          )}
           {url && (
             <small>
               {dirty ? "尚未生成最新修改" : "上次生成 " + generated}
@@ -259,61 +243,101 @@ function App() {
           )}
         </header>
         {alert}
-        <article>
-          <input
-            aria-label="標題"
-            placeholder="文章標題"
-            disabled={busy}
-            value={post.title}
-            onChange={(e) => setPost({ ...post, title: e.target.value })}
+        {page === "articles" && (
+          <ArticlesView
+            site={site}
+            post={post}
+            q={q}
+            busy={busy}
+            editing={editing}
+            onSearch={search}
+            onNew={() => {
+              if (!guard()) return;
+              setPost(blank);
+              setEditing(true);
+            }}
+            onEdit={(p) => {
+              if (!guard()) return;
+              setPost(p);
+              setEditing(true);
+            }}
+            onBack={() => {
+              if (!guard()) return;
+              setEditing(false);
+              setPost(blank);
+            }}
+            onChange={setPost}
           />
-          <details>
-            <summary>內容設定{post.draft ? "（草稿，不生成）" : ""}</summary>
-            <fieldset disabled={busy}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={post.draft}
-                  onChange={(e) =>
-                    setPost({ ...post, draft: e.target.checked })
-                  }
-                />
-                草稿
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={post.page}
-                  onChange={(e) => setPost({ ...post, page: e.target.checked })}
-                />
-                導航頁面
-              </label>
-              <label>
-                分類
-                <input
-                  value={post.category}
-                  onChange={(e) =>
-                    setPost({ ...post, category: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                標籤
-                <input
-                  value={post.tags}
-                  onChange={(e) => setPost({ ...post, tags: e.target.value })}
-                />
-              </label>
-            </fieldset>
-          </details>
-          <textarea
-            aria-label="正文"
-            placeholder="用 Markdown 寫下第一段…"
-            disabled={busy}
-            value={post.body}
-            onChange={(e) => setPost({ ...post, body: e.target.value })}
+        )}
+        {page === "categories" && (
+          <TermsView
+            title="分類"
+            items={site.categories}
+            busy={busy}
+            onSave={(term) => run("categorySave", false, { term })}
+            onDelete={(id) => run("categoryDelete", false, { id })}
+            onSort={(ids) => run("categorySort", false, { ids })}
           />
-        </article>
+        )}
+        {page === "tags" && (
+          <TermsView
+            title="標籤"
+            items={site.tags}
+            busy={busy}
+            onSave={(term) => run("tagSave", false, { term })}
+            onDelete={(id) => run("tagDelete", false, { id })}
+            onSort={(ids) => run("tagSort", false, { ids })}
+          />
+        )}
+        {page === "menus" && (
+          <MenusView
+            site={site}
+            busy={busy}
+            onSave={(menu) => run("menuSave", false, { menu })}
+            onDelete={(id) => run("menuDelete", false, { id })}
+            onSort={(ids) => run("menuSort", false, { ids })}
+          />
+        )}
+        {page === "media" && (
+          <MediaView
+            media={site.media}
+            busy={busy}
+            onImport={() => run("image")}
+            onDelete={(file) => run("mediaDelete", false, { file })}
+          />
+        )}
+        {page === "theme" && (
+          <ThemeView
+            site={site}
+            busy={busy}
+            dirty={dirty}
+            onSave={(data) => run("settings", false, data)}
+          />
+        )}
+        {page === "settings" && (
+          <SettingsView
+            site={site}
+            busy={busy}
+            report={report}
+            onOpen={() => {
+              if (!guard()) return;
+              run("open");
+            }}
+            onCreate={() => {
+              if (!guard()) return;
+              run("create");
+            }}
+            onClose={() => {
+              if (!guard()) return;
+              run("close");
+              setSite(undefined);
+              setPost(blank);
+              setEditing(false);
+            }}
+            onInspect={() => run("inspect")}
+            onMigrate={() => run("migrate")}
+          />
+        )}
       </section>
     </main>
   );
