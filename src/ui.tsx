@@ -190,7 +190,7 @@ function App() {
         </nav>
       </aside>
       <section>
-        <header>
+        <header className="app-bar">
           <span role="status">
             {busy
               ? "處理中…"
