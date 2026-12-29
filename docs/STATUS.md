@@ -47,3 +47,7 @@ Phase 3 審查 · 檢查 560×520 真實視窗與萬字輸入、快捷鍵及搜�
 - P4-001 · 核對兩種來源格式並唯讀掃描。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。詳見 MIGRATION.md。 下一步 P4-002。前一提交 122a333。
 
 - P4-002 · 報告後匯入獨立新站與媒體。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P4-003。前一提交 02116b3。
+
+Phase 4 審查 · 已測自製資料與桌面匯入。只承諾 MIGRATION 列出的子集。大型匯入為同步且逐篇檢查，可能暫停回應。中斷後保留部分新站，使用另一空資料夾重試。
+
+- P4-003 · 桌面匯入回歸與原站核對。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P5-001。前一提交 9b798c8。

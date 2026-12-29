@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { _electron } from "playwright";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -87,6 +88,32 @@ for (let i = 0; i < 2; i++) {
       );
       if (process.env.CAPTURE)
         await page.screenshot({ path: process.env.CAPTURE });
+    }
+    if (i) {
+      await page.getByText("關閉站點").click();
+      const src = mkdtempSync(join(tmpdir(), "source-")),
+        dest = mkdtempSync(join(tmpdir(), "dest-"));
+      mkdirSync(join(src, "posts"));
+      const file = join(src, "posts", "sample.md"),
+        raw = "---\ntitle: 來源文章\npublished: true\ntags: [標籤]\n---\n原文";
+      writeFileSync(file, raw);
+      await app.evaluate(
+        ({ dialog }, paths) => {
+          dialog.showOpenDialog = async () => ({
+            canceled: false,
+            filePaths: [paths.shift()],
+          });
+        },
+        [src, dest],
+      );
+      await page.getByText("檢查 Gridea 來源").click();
+      await page.getByText(/1 篇，含/).waitFor({ timeout: 4000 });
+      await page.getByText(/選擇站外/).click();
+      await page
+        .getByRole("button", { name: "來源文章" })
+        .waitFor({ timeout: 5000 });
+      assert.equal(await page.getByLabel("正文").inputValue(), "原文");
+      assert.equal(readFileSync(file, "utf8"), raw);
     }
     console.log("desktop launch", i + 1);
   } finally {
