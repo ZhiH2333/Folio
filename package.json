@@ -9,7 +9,7 @@
     "start": "npm run build && electron .",
     "package": "npm run build && electron-forge package",
     "test": "vitest run",
-    "check": "eslint src tests && npm run build && npm test && node tests/desktop.mjs"
+    "check": "eslint src tests && npm run build && npm test && node tests/desktop.mjs && node tests/vault-desktop.mjs"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.1.2",
@@ -35,5 +35,15 @@
     "node-gyp": {
       "tar": "8.2.3"
     }
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5"
   }
 }
