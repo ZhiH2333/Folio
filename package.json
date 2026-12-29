@@ -35,5 +35,9 @@
     "node-gyp": {
       "tar": "8.2.3"
     }
+  },
+  "dependencies": {
+    "@fontsource/roboto": "^6.0.1",
+    "material-symbols": "^0.51.0"
   }
 }
