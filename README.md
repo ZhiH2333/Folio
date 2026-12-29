@@ -1,6 +1,6 @@
 # Folio
 
-讓個人作者在自己的資料夾裡寫 Markdown、生成靜態網站並在本機預覽。可試用 Gridea 子集匯入，尚無遠端發布。
+讓個人作者在自己的資料夾裡管理 Markdown 知識庫，並只把明確標記的內容生成靜態網站、在本機預覽。可試用 Gridea 子集匯入，尚無遠端發布。對標進度見 `docs/parity/FEATURE_MATRIX.md`。
 
 **開發版**。首發目標為 Apple Silicon，實測狀態見 STATUS。請用 Node.js 24 和 npm 11，在根目錄執行 `npm ci` 後以 `npm start` 啟動。使用 `npm run check` 執行靜態檢查、構建、測試及桌面回歸（需圖形環境）。`npm run package` 產生當前平台未簽章的本機包。
 
