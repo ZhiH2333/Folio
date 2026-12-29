@@ -1,3 +1,6 @@
+import { list } from "./posts";
+import { read, Problem } from "./store";
+import { relative, isAbsolute, sep as requireSep } from "node:path";
 import MarkdownIt from "markdown-it";
 import { join } from "node:path";
 import * as fs from "node:fs";
@@ -11,14 +14,62 @@ export function generate(root: string, parent: string) {
   const site = workspace(root);
   requireValid(
     fs.realpathSync(parent) === parent &&
-      !parent.startsWith(root + "/") &&
+      (relative(root, parent).startsWith(".." + requireSep) ||
+        isAbsolute(relative(root, parent))) &&
       root !== parent,
     "請選站點外的輸出位置",
   );
   const dir = fs.mkdtempSync(join(parent, "folio-"));
-  const files = ["index.html"];
-  fs.writeFileSync(join(dir, "index.html"), page(site.title, ""), {
+  const posts = list(root);
+  const files = ["index.html", ...posts.map((p) => p.slug + ".html")];
+  const links = [];
+  for (const p of posts) {
+    const tokens = md.parse(p.body, {});
+    for (const block of tokens)
+      for (const t of block.children ?? []) {
+        if (t.type === "image") {
+          const src = decodeURIComponent(String(t.attrGet("src") || ""));
+          requireValid(
+            /^media\/[\p{L}\p{N}_ -]+\.(png|jpg|jpeg|webp|gif)$/u.test(src),
+            "請使用 media/ 下的本機圖片",
+          );
+          if (!files.includes(src)) {
+            let image;
+            try {
+              image = read(join(root, src), 20000000);
+            } catch {
+              throw new Problem("請檢查圖片 " + src);
+            }
+            fs.mkdirSync(join(dir, "media"), { recursive: true });
+            fs.writeFileSync(join(dir, src), image, { flag: "wx" });
+            files.push(src);
+          }
+        }
+        if (t.type === "link_open") {
+          const href = String(t.attrGet("href") || "");
+          requireValid(
+            /^https?:\/\//i.test(href) ||
+              (files.includes(href) && href.endsWith(".html")),
+            "請檢查文章連結 " + p.title,
+          );
+        }
+      }
+    const name = p.slug + ".html";
+    const body = md.renderer.render(tokens, md.options, {});
+    fs.writeFileSync(
+      join(dir, name),
+      page(p.title, '<a href="index.html">返回首頁</a>' + body),
+      { flag: "wx" },
+    );
+    links.push('<p><a href="' + name + '">' + escape(p.title) + "</a></p>");
+  }
+  fs.writeFileSync(join(dir, "index.html"), page(site.title, links.join("")), {
     flag: "wx",
   });
+  requireValid(
+    JSON.stringify(posts) === JSON.stringify(list(root)) &&
+      workspace(root).title === site.title,
+    "內容變更，請重新生成",
+  );
   return { dir, files };
 }

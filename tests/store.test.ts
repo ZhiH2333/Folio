@@ -67,3 +67,27 @@ test("isolated builds", () => {
   expect(b.dir).not.toEqual(a.dir);
   expect(fs.readFileSync(join(a.dir, "index.html"), "utf8")).toContain("<h1>");
 });
+test("real static site and relative images", () => {
+  const root = temp();
+  workspace(root, true);
+  const p = save(root, {
+    ...blank,
+    title: "<img>",
+    body: "**文字** <script>x</script> ![圖](media/a.png)",
+  });
+  const out = temp();
+  expect(() => generate(root, out)).toThrow("圖片");
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+    "base64",
+  );
+  fs.writeFileSync(join(root, "media/a.png"), png);
+  const { dir } = generate(root, out);
+  expect(fs.readFileSync(join(dir, "media/a.png"))).toEqual(png);
+  const html = fs.readFileSync(join(dir, p.slug + ".html"), "utf8");
+  expect(html).toContain("<strong>文字</strong>");
+  expect(html).not.toContain("<script>");
+  expect(fs.readFileSync(join(dir, "index.html"), "utf8")).toContain(
+    p.slug + ".html",
+  );
+});
