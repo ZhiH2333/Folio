@@ -1,7 +1,22 @@
-export type Site = { id: string; title: string; theme: string; posts: Post[] };
+export type Term = { id: string; name: string; slug: string };
+export type MenuItem = { id: string; name: string; link: string };
+export type MediaFile = { name: string; path: string; preview: string };
+export type Site = {
+  id: string;
+  title: string;
+  theme: string;
+  description: string;
+  root: string;
+  posts: Post[];
+  categories: Term[];
+  tags: Term[];
+  menus: MenuItem[];
+  media: MediaFile[];
+};
 export type Action =
   | "create"
   | "open"
+  | "restore"
   | "save"
   | "build"
   | "preview"
@@ -10,7 +25,17 @@ export type Action =
   | "image"
   | "settings"
   | "inspect"
-  | "migrate";
+  | "migrate"
+  | "categorySave"
+  | "categoryDelete"
+  | "categorySort"
+  | "tagSave"
+  | "tagDelete"
+  | "tagSort"
+  | "menuSave"
+  | "menuDelete"
+  | "menuSort"
+  | "mediaDelete";
 export type Result = {
   error?: string;
   report?: string;

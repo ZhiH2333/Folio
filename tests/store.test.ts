@@ -197,7 +197,14 @@ test("import outside source and generate referenced image", () => {
   expect(posts).toHaveLength(1);
   expect(posts[0].category).toBe("景色");
   const output = generate(dir, temp());
-  expect(fs.readFileSync(join(output.dir, output.files[2]))).toEqual(data);
+  expect(
+    fs.readFileSync(
+      join(
+        output.dir,
+        output.files.find((f) => f.startsWith("media/"))!,
+      ),
+    ),
+  ).toEqual(data);
   expect(fs.readFileSync(file, "utf8")).toBe(orig);
   expect(fs.readFileSync(join(s, "post-images", "a.png"))).toEqual(data);
 });
@@ -216,4 +223,68 @@ test("changed and foreign files fail preflight", async () => {
   } finally {
     p.stop();
   }
+});
+import { readRecent, writeRecent } from "../src/prefs";
+test("recent workspace preference roundtrip", () => {
+  const userData = temp(),
+    site = workspace(temp(), true);
+  expect(readRecent(userData)).toBeUndefined();
+  writeRecent(userData, { path: site.root, siteId: site.id });
+  expect(readRecent(userData)).toEqual({ path: site.root, siteId: site.id });
+  fs.writeFileSync(join(userData, "recent.json"), "{");
+  expect(() => readRecent(userData)).toThrow("損壞");
+});
+import {
+  ensureCatalogs,
+  saveCategory,
+  saveTag,
+  saveMenu,
+  loadCatalogs,
+} from "../src/catalog";
+import { deleteMedia, listMedia } from "../src/store";
+test("catalogs cascade and menus generate", () => {
+  const root = temp();
+  workspace(root, true);
+  const post = save(root, {
+    ...blank,
+    title: "山谷",
+    category: "遊記",
+    tags: "行旅",
+    body: "正文",
+  });
+  ensureCatalogs(root);
+  expect(loadCatalogs(root).categories[0].name).toBe("遊記");
+  saveCategory(root, {
+    id: loadCatalogs(root).categories[0].id,
+    name: "旅行",
+    slug: "travel",
+  });
+  expect(list(root)[0].category).toBe("旅行");
+  saveTag(root, { name: "山", slug: "shan" });
+  saveMenu(root, { name: "分類", link: "categories.html" });
+  const out = generate(root, temp());
+  const home = fs.readFileSync(join(out.dir, "index.html"), "utf8");
+  expect(home).toContain("categories.html");
+  expect(fs.readFileSync(join(out.dir, "category/travel.html"), "utf8")).toContain(
+    "山谷",
+  );
+  expect(post.title).toBe("山谷");
+});
+test("media delete refuses referenced files", () => {
+  const root = temp();
+  workspace(root, true);
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const src = join(temp(), "a.png");
+  fs.writeFileSync(src, png);
+  const path = importImage(root, src);
+  const name = path.slice("media/".length);
+  save(root, { ...blank, title: "圖", body: "![圖](" + path + ")" });
+  expect(listMedia(root)).toHaveLength(1);
+  expect(() => deleteMedia(root, name, list(root))).toThrow("引用");
+  save(root, { ...list(root)[0], body: "無圖" });
+  deleteMedia(root, name, list(root));
+  expect(listMedia(root)).toHaveLength(0);
 });

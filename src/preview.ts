@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { manifest } from "./artifact";
-import { requireValid } from "./store";
 import { Worker } from "node:worker_threads";
 import { createServer } from "node:http";
 import { join, extname } from "node:path";
 import { randomUUID } from "node:crypto";
-import { read, Problem, folder } from "./store";
+import { read, Problem, folder, requireValid } from "./store";
 type Output = {
   dir: string;
   files: string[];
@@ -38,7 +37,11 @@ export async function serve({ dir, files, manifest: expected }: Output) {
         decodeURIComponent(req.url.slice(prefix.length)) || "index.html";
       if (!files.includes(file)) throw Error();
       folder(dir);
-      if (file.includes("/")) folder(join(dir, "media"));
+      if (file.includes("/")) {
+        const top = file.split("/")[0];
+        requireValid(["media", "category", "tag"].includes(top), "不允許此輸出");
+        folder(join(dir, top));
+      }
       const bytes = read(join(dir, file), 30000000);
       requireValid(
         expected.find((x) => x.file === file)?.sha256 ===

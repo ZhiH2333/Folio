@@ -34,17 +34,65 @@ export function workspace(root: string, create = false) {
   }
   for (const name of ["posts", "media"]) folder(join(root, name));
   const raw = read(file, 65536).toString();
-  const { version, id, title, theme = "blue" } = JSON.parse(raw);
+  const { version, id, title, theme = "blue", description = "" } = JSON.parse(raw);
   requireValid(theme === "blue" || theme === "forest", "不支援此主題");
   requireValid(
     version === 1 &&
       typeof id === "string" &&
       uuid.test(id) &&
       typeof title === "string" &&
-      title.trim(),
+      title.trim() &&
+      typeof description === "string" &&
+      description.length <= 300,
     "不支援此站點格式",
   );
-  return { id: id as string, title, root, theme: theme as string, raw };
+  return {
+    id: id as string,
+    title,
+    root,
+    theme: theme as string,
+    description,
+    raw,
+  };
+}
+export function mediaName(name: string) {
+  requireValid(
+    /^[\p{L}\p{N}_ -]+\.(png|jpg|jpeg|webp|gif)$/u.test(name) &&
+      !name.includes(".."),
+    "圖片路徑無效",
+  );
+  return name;
+}
+export function listMedia(root: string) {
+  workspace(root);
+  return fs
+    .readdirSync(join(root, "media"))
+    .filter((name) => /\.(png|jpg|jpeg|webp|gif)$/i.test(name))
+    .map((name) => {
+      mediaName(name);
+      const data = read(join(root, "media", name), 20000000);
+      const ext = imageType(data);
+      return {
+        name,
+        path: "media/" + name,
+        preview:
+          "data:image/" +
+          (ext === "jpg" ? "jpeg" : ext) +
+          ";base64," +
+          data.toString("base64"),
+      };
+    });
+}
+export function deleteMedia(root: string, name: string, posts: { title: string; body: string }[]) {
+  mediaName(name);
+  const used = posts.filter((p) => p.body.includes("media/" + name));
+  requireValid(
+    !used.length,
+    "圖片仍被引用：" + used.map((p) => p.title).join("、"),
+  );
+  const file = join(root, "media", name);
+  read(file, 20000000);
+  fs.unlinkSync(file);
 }
 export function importImage(root: string, path: string) {
   workspace(root);
@@ -69,12 +117,15 @@ export function settings(
   site: ReturnType<typeof workspace>,
   title: string,
   theme: string,
+  description = site.description,
 ) {
   requireValid(
     typeof title === "string" &&
       title.trim() &&
       title.length <= 150 &&
-      ["blue", "forest"].includes(theme),
+      ["blue", "forest"].includes(theme) &&
+      typeof description === "string" &&
+      description.length <= 300,
     "請檢查站名與主題",
   );
   const file = join(site.root, "site.json");
@@ -84,14 +135,18 @@ export function settings(
   const config = JSON.parse(site.raw);
   requireValid(
     Object.keys(config).every((k) =>
-      ["title", "theme", "version", "id"].includes(k),
+      ["title", "theme", "version", "id", "description"].includes(k),
     ),
     "未知設定，已停止寫入",
   );
-  fs.writeFileSync(tmp, JSON.stringify({ ...config, title, theme }), {
-    flag: "wx",
-    flush: true,
-  });
+  fs.writeFileSync(
+    tmp,
+    JSON.stringify({ ...config, title, theme, description }),
+    {
+      flag: "wx",
+      flush: true,
+    },
+  );
   fs.writeFileSync(tmp + ".bak", old, { flag: "wx", flush: true });
   requireValid(read(file).equals(old), "設定衝突");
   fs.renameSync(tmp, file);
