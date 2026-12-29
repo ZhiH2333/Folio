@@ -24,7 +24,9 @@ function App() {
   const [post, setPost] = useState(blank);
   const [busy, setBusy] = useState(false);
   const original = site?.posts.find((p) => p.id === post.id) ?? blank;
-  const dirty = JSON.stringify(post) !== JSON.stringify(original);
+  const dirty = (Object.keys(post) as (keyof Post)[]).some(
+    (k) => post[k] !== original[k],
+  );
   async function run(action: Action, copy = false, options = {}) {
     if (busy) return;
     setBusy(true);

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { manifest } from "./artifact";
 import { requireValid } from "./store";
 import { Worker } from "node:worker_threads";
@@ -39,6 +40,11 @@ export async function serve({ dir, files, manifest: expected }: Output) {
       folder(dir);
       if (file.includes("/")) folder(join(dir, "media"));
       const bytes = read(join(dir, file), 30000000);
+      requireValid(
+        expected.find((x) => x.file === file)?.sha256 ===
+          createHash("sha256").update(bytes).digest("hex"),
+        "產物變更",
+      );
       const ext = extname(file).slice(1);
       res.writeHead(200, {
         "Content-Type":

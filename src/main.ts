@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { inspect, migrate } from "./migrate";
 import { settings, importImage } from "./store";
 import { build, serve } from "./preview";
@@ -62,7 +63,13 @@ function register(win: BrowserWindow) {
       action: Action,
       data: { title: string; theme: string; siteId: string; post: Post },
     ): Promise<Result> => {
-      if (busy || e.senderFrame !== win.webContents.mainFrame)
+      if (
+        busy ||
+        e.sender !== win.webContents ||
+        e.senderFrame !== win.webContents.mainFrame ||
+        e.senderFrame.url !==
+          pathToFileURL(path.join(__dirname, "index.html")).href
+      )
         return { error: "操作中" };
       busy = true;
       try {

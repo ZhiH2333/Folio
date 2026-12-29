@@ -65,3 +65,7 @@
 本機流程免帳戶。Phase 5 優先評估 GitHub Pages 隔離測試站，需服務帳戶與最小權限，憑證交系統保管。開源建議 MIT，待權利人確認前不加入 LICENSE。建議採 SemVer 預發行版、平台與架構分包、附校驗值、變更與備份說明。正式簽章和發布另審。
 
 查考 [Electron 安全](https://www.electronjs.org/docs/latest/tutorial/security)、[Forge](https://www.electronforge.io/)、[Tauri 前置需求](https://v2.tauri.app/start/prerequisites/)、[markdown-it](https://github.com/markdown-it/markdown-it)、[Hugo](https://github.com/gohugoio/hugo)。
+
+## 已實現邊界
+
+main.ts 協調應用操作，preload 僅暴露一個有白名單的動作入口。api.ts 提供共享型別，posts.ts 處理文章驗證與存取，store.ts 處理工作區。worker.ts 獨立生成，artifact.ts 查核檔案與 SHA-256，preview.ts 按次核對回應。媒體只接受受限圖片格式。遷移依 [MIGRATION](MIGRATION.md)。目前無持久日誌或遠端發布功能。單機單寫者限定，不支援多人同時編輯或不受信任的同步目錄。

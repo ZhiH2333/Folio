@@ -210,6 +210,7 @@ test("changed and foreign files fail preflight", async () => {
     expect(p.verify()).toBe(out.dir);
     fs.appendFileSync(join(out.dir, "index.html"), "changed");
     expect(() => p.verify()).toThrow("變動");
+    expect((await fetch(p.url)).status).toBe(404);
     fs.writeFileSync(join(out.dir, "secret.txt"), "private");
     expect(() => p.verify()).toThrow("額外");
   } finally {
