@@ -2,7 +2,7 @@
 
 ## 目前交接 · 0.1.0-dev
 
-本輪：啟動時依 userData 的 recent.json 還原上次工作區，並核對 site.json 的站點 ID。主界面改為固定左欄，並套用 Material Design 3 的色彩、導航抽屜、按鈕與卡片。分類、標籤、選單寫入站點清單檔；媒體可列出與刪除；主題頁可改站名、簡介與內建主題。Linux 上 `npm run check` 通過。macOS ARM64 仍 Not Verified。
+本輪：啟動時依 userData 的 recent.json 還原上次工作區，並核對 site.json 的站點 ID。主界面改為 Material 3 Expressive：擴展導航欄、Material Symbols 圖示、FAB、搜尋列與列表。分類、標籤、選單寫入站點清單檔；媒體可列出與刪除；主題頁可改站名、簡介與內建主題。Linux 上 `npm run check` 通過。macOS ARM64 仍 Not Verified。
 
 **P5-002 Blocked，P6-002 已交叉打包，P6-003 等待目標設備。** 本輪已實作工作區還原與固定側欄，Linux 工程檢查見下方。未推送、未部署、未簽章。人工待確認。最新狀態優先於下方歷次紀錄。
 

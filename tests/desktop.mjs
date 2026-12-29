@@ -86,7 +86,12 @@ for (let i = 0; i < 2; i++) {
       );
       await page.getByRole("button", { name: "返回列表" }).click();
       await page.getByLabel("搜尋").fill("無此標題");
-      assert.equal(await page.locator(".cards > button").count(), 0);
+      assert.equal(await page.locator(".list .list-item").count(), 0);
+      assert.equal(
+        await page.locator(".nav-bar").count(),
+        1,
+        "compact width should use a navigation bar",
+      );
       await page.getByLabel("搜尋").fill("");
       await page.getByRole("button", { name: "山谷" }).click();
       await page.getByLabel("正文").fill("山徑".repeat(5000));

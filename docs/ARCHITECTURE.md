@@ -58,7 +58,7 @@
              │ Markdown 正文
              │ 具體錯誤與恢復操作
 
-寬窗左側為固定導航抽屜，右側為內容區。界面採 Material Design 3：主色 #6750A4、表面 #FEF7FF、表面容器 #F3EDF7、錯誤紅 #B3261E。系統無襯線與中文字體，正文 16px / 1.7。狀態兼用文字，正文對比至少 4.5:1。驗證 Tab 順序、焦點可見、中文組字、平台保存快捷鍵及縮放。
+寬窗左側為 Material 3 Expressive 擴展導航欄，窄於 600dp 改為底部導航列。界面採官方色彩、字級、圓角與元件解剖：主色 #6750A4、表面 #FEF7FF、表面容器 #F3EDF7、錯誤紅 #B3261E。圖示使用本機 Material Symbols Rounded，拉丁字使用本機 Roboto；中文回退系統字體。Material Symbols 為 Apache 2.0，Roboto 為 SIL OFL 1.1。正文 16px / 1.7。狀態兼用文字，正文對比至少 4.5:1。驗證 Tab 順序、焦點可見、中文組字、平台保存快捷鍵及縮放。
 
 ## 可延後決策
 
@@ -68,4 +68,4 @@
 
 ## 已實現邊界
 
-main.ts 協調應用操作，preload 僅暴露一個有白名單的動作入口。api.ts 提供共享型別，posts.ts 處理文章驗證與存取，store.ts 處理工作區與媒體，catalog.ts 處理分類、標籤與選單，prefs.ts 保存上次工作區。啟動時主程序重讀 recent.json 指向的 site.json，核對站點 ID 後才進入主界面。worker.ts 獨立生成，artifact.ts 查核檔案與 SHA-256，preview.ts 按次核對回應。媒體只接受受限圖片格式，仍被文章引用時拒絕刪除。遷移依 [MIGRATION](MIGRATION.md)。目前無持久日誌或遠端發布功能。單機單寫者限定，不支援多人同時編輯或不受信任的同步目錄。
+main.ts 協調應用操作，preload 僅暴露一個有白名單的動作入口。api.ts 提供共享型別，posts.ts 處理文章驗證與存取，store.ts 處理工作區與媒體，catalog.ts 處理分類、標籤與選單，prefs.ts 保存上次工作區。啟動時主程序重讀 recent.json 指向的 site.json，核對站點 ID 後才進入主界面。worker.ts 獨立生成，artifact.ts 查核檔案與 SHA-256，preview.ts 按次核對回應。媒體只接受受限圖片格式，仍被文章引用時拒絕刪除。界面字型與圖示分別來自本機 `@fontsource/roboto`（SIL OFL 1.1）與 `material-symbols`（Apache 2.0），不向外部網域請求。遷移依 [MIGRATION](MIGRATION.md)。目前無持久日誌或遠端發布功能。單機單寫者限定，不支援多人同時編輯或不受信任的同步目錄。
