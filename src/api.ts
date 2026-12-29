@@ -7,9 +7,12 @@ export type Action =
   | "preview"
   | "close"
   | "image"
-  | "settings";
+  | "settings"
+  | "inspect"
+  | "migrate";
 export type Result = {
   error?: string;
+  report?: string;
   url?: string;
   image?: string;
   saved?: Post;

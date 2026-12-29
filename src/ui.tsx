@@ -15,6 +15,7 @@ const blank: Post = {
   updated: "",
 };
 function App() {
+  const [report, setReport] = useState("");
   const [q, search] = useState("");
   const [generated, setGenerated] = useState("");
   const [url, setUrl] = useState("");
@@ -35,6 +36,8 @@ function App() {
       });
       if (result.url) setGenerated(new Date().toLocaleTimeString());
       if (action !== "preview") setUrl(result.url || "");
+      if (result.report || action === "inspect" || result.site)
+        setReport(result.report || "");
       setError(result.error || "");
       if (result.image)
         setPost({
@@ -110,7 +113,18 @@ function App() {
           <button disabled={busy} onClick={() => run("open")}>
             開啟站點
           </button>
+          <button disabled={busy} onClick={() => run("inspect")}>
+            檢查 Gridea 來源
+          </button>
         </div>
+        {report && (
+          <div className="report">
+            <p>{report}</p>
+            <button disabled={busy} onClick={() => run("migrate")}>
+              選擇站外空資料夾並匯入
+            </button>
+          </div>
+        )}
         {alert}
       </main>
     );

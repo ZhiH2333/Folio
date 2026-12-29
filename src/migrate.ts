@@ -67,3 +67,37 @@ export function inspect(source: string) {
   });
   return { source, posts, images };
 }
+import { relative, isAbsolute, sep } from "node:path";
+import { randomUUID } from "node:crypto";
+import { writeFileSync, mkdtempSync } from "node:fs";
+import { workspace } from "./store";
+import { save, list } from "./posts";
+export function migrate(plan: ReturnType<typeof inspect>, dest: string) {
+  folder(dest);
+  const rel = relative(plan.source, dest);
+  requireValid(
+    isAbsolute(rel) || rel.startsWith(".." + sep),
+    "請在來源之外選擇空資料夾",
+  );
+  requireValid(!readdirSync(dest).length, "匯入目的地必須是空資料夾");
+  const target = mkdtempSync(join(dest, "Folio-"));
+  workspace(target, true);
+  const paths = new Map<string, string>();
+  for (const [key, data] of plan.images) {
+    const next = "media/" + randomUUID() + "." + imageType(data);
+    writeFileSync(join(target, next), data, { flag: "wx", flush: true });
+    paths.set(key, next);
+  }
+  for (const p of plan.posts) {
+    const body = p.body.replace(
+      /(!\[[^\]]*\]\()\/post-images\/([\p{L}\p{N}_. -]+)\)/gu,
+      (_, prefix, key) => prefix + paths.get(key) + ")",
+    );
+    save(target, { ...p, body });
+  }
+  requireValid(
+    list(target).length === plan.posts.length,
+    "筆數不符，請保留來源重試",
+  );
+  return target;
+}

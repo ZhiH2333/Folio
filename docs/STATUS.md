@@ -45,3 +45,5 @@ Phase 3 審查 · 檢查 560×520 真實視窗與萬字輸入、快捷鍵及搜�
 - P3-003 · 窄窗長文與快捷鍵回歸。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P4-001。前一提交 3d16811。
 
 - P4-001 · 核對兩種來源格式並唯讀掃描。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。詳見 MIGRATION.md。 下一步 P4-002。前一提交 122a333。
+
+- P4-002 · 報告後匯入獨立新站與媒體。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P4-003。前一提交 02116b3。

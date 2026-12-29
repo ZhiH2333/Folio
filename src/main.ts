@@ -1,3 +1,4 @@
+import { inspect, migrate } from "./migrate";
 import { settings, importImage } from "./store";
 import { build, serve } from "./preview";
 import { shell } from "electron";
@@ -45,6 +46,7 @@ import { workspace, Problem, requireValid } from "./store";
 import { realpathSync } from "node:fs";
 import type { Result, Action } from "./api";
 function register(win: BrowserWindow) {
+  let plan: ReturnType<typeof inspect> | undefined;
   let current: ReturnType<typeof workspace> | undefined;
   let preview: Awaited<ReturnType<typeof serve>> | undefined;
   function stop() {
@@ -123,17 +125,38 @@ function register(win: BrowserWindow) {
           }
           return { saved: save(current.root, data.post) };
         }
-        requireValid(action === "open" || action === "create", "未知操作");
+        requireValid(
+          action === "inspect" ||
+            action === "migrate" ||
+            action === "open" ||
+            action === "create",
+          "未知操作",
+        );
         const pick = await dialog.showOpenDialog(win, {
           properties: ["openDirectory", "createDirectory"],
         });
         if (pick.canceled) return {};
+        const dir = realpathSync(pick.filePaths[0]);
+        if (action === "inspect") {
+          plan = inspect(dir);
+          return {
+            report:
+              plan.posts.length +
+              " 篇，含 " +
+              plan.posts.filter((p) => p.draft).length +
+              " 篇草稿，" +
+              plan.images.size +
+              " 張圖片。舊連結、日期、封面、主題、設定與其他欄位不轉換。請在新站逐篇核對。",
+          };
+        }
+        if (action === "migrate") requireValid(plan, "請先檢查來源");
         const { id, title, root } = workspace(
-          realpathSync(pick.filePaths[0]),
+          action === "migrate" && plan ? migrate(plan, dir) : dir,
           action === "create",
         );
         const posts = list(root);
         current = workspace(root);
+        plan = undefined;
         return { site: { id, title, posts, theme: current.theme } };
       } catch (err) {
         return {

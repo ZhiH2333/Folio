@@ -204,3 +204,14 @@ form select {
     font-size: 20px;
   }
 }
+.report,
+.welcome [role="alert"] {
+  max-width: 440px;
+  overflow-wrap: anywhere;
+}
+.welcome button {
+  margin: 4px;
+}
+.welcome {
+  overflow: auto;
+}

@@ -176,3 +176,28 @@ test("read-only migration inspection", () => {
   expect(fs.readFileSync(path, "utf8")).toBe(body);
   expect(fs.readdirSync(source)).toEqual(["posts"]);
 });
+import { migrate } from "../src/migrate";
+test("import outside source and generate referenced image", () => {
+  const s = temp();
+  fs.mkdirSync(join(s, "posts"));
+  fs.mkdirSync(join(s, "post-images"));
+  const data = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+    "base64",
+  );
+  fs.writeFileSync(join(s, "post-images", "a.png"), data);
+  const file = join(s, "posts", "a.md");
+  const orig =
+    "---\ntitle: 山\npublished: true\ncategories: [景色]\ntags: [日記]\n---\n![雨](/post-images/a.png)";
+  fs.writeFileSync(file, orig);
+  const plan = inspect(s);
+  expect(() => migrate(plan, s)).toThrow("來源");
+  const dir = migrate(plan, temp()),
+    posts = list(dir);
+  expect(posts).toHaveLength(1);
+  expect(posts[0].category).toBe("景色");
+  const output = generate(dir, temp());
+  expect(fs.readFileSync(join(output.dir, output.files[2]))).toEqual(data);
+  expect(fs.readFileSync(file, "utf8")).toBe(orig);
+  expect(fs.readFileSync(join(s, "post-images", "a.png"))).toEqual(data);
+});
