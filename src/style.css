@@ -1,0 +1,61 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.65 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang TC",
+    sans-serif;
+  color: #203043;
+  background: #fff;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #c5d3df;
+  border-radius: 7px;
+  background: white;
+  padding: 7px 15px;
+  min-height: 40px;
+}
+button.primary {
+  background: #165895;
+  color: white;
+  border-color: #165895;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px #98bfdf;
+}
+:focus-visible {
+  outline: 3px solid #3680cb;
+  outline-offset: 2px;
+}
+.welcome {
+  display: grid;
+  place-content: center;
+  height: 100vh;
+  background: linear-gradient(115deg, #edf5fa 35%, white 35%);
+}
+h1 {
+  font:
+    600 68px/1.1 Georgia,
+    serif;
+  letter-spacing: -3px;
+  margin: 0;
+}
+.welcome p {
+  color: #485d72;
+  margin: 14px 0 36px;
+}
