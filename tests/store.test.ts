@@ -160,3 +160,19 @@ test("theme and safe import", () => {
     fs.readFileSync(join(generate(dir, temp()).dir, "index.html"), "utf8"),
   ).toContain("#216144");
 });
+import { inspect } from "../src/migrate";
+test("read-only migration inspection", () => {
+  const source = temp();
+  fs.mkdirSync(join(source, "posts"));
+  const path = join(source, "posts", "a.md");
+  const body =
+    "---\ntitle: 文章\ntags: [山]\npublished: true\nhideInList: true\n---\n正文";
+  fs.writeFileSync(path, body);
+  expect(inspect(source).posts[0]).toMatchObject({
+    title: "文章",
+    tags: "山",
+    draft: true,
+  });
+  expect(fs.readFileSync(path, "utf8")).toBe(body);
+  expect(fs.readdirSync(source)).toEqual(["posts"]);
+});
