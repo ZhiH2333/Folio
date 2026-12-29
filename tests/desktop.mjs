@@ -56,6 +56,20 @@ for (let i = 0; i < 2; i++) {
     const link = home.match(/href="([^"]+.html)"/)[1];
     assert.match(await (await fetch(url + link)).text(), /<strong>雨後/);
     assert.equal((await fetch(url + "site.json")).status, 404);
+    if (i) {
+      const edit = async (body) => {
+        await page.getByLabel("正文").fill(body);
+        await page.getByRole("button", { name: "保存", exact: true }).click();
+        await page.getByText(/已保存/).waitFor({ timeout: 4000 });
+        await page.getByText("生成網站").click();
+      };
+      await edit("![圖](media/missing.png)");
+      await page.getByRole("alert").waitFor({ timeout: 4000 });
+      assert.equal(await preview.count(), 0);
+      await assert.rejects(fetch(url));
+      await edit("恢復");
+      await preview.waitFor({ timeout: 6000 });
+    }
     console.log("desktop launch", i + 1);
   } finally {
     await app.close();

@@ -31,3 +31,7 @@ Phase 1 審查以單寫者本機目錄為界。同步掃描大型站點可能卡
 - P2-002 · 輸出文章導航與本機圖片。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P2-003。前一提交 9e0e7f4。
 
 - P2-003 · 背景生成與限本機 HTTP 預覽。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P2-004。前一提交 242c9bc。
+
+Phase 2 審查 · 背景程序產生獨立版本，預覽只讀清單，保存及生成前關閉舊服務。編譯時內嵌生成依賴，無外部生成器。未提供取消、歷史目錄清理或站外編輯監看。
+
+- P2-004 · 生成失敗關閉舊預覽並驗證重試。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P3-001。前一提交 9e01c79。

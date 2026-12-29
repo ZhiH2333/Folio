@@ -91,3 +91,32 @@ test("real static site and relative images", () => {
     p.slug + ".html",
   );
 });
+import { serve } from "../src/preview";
+test("fail closed and retry", async () => {
+  const root = temp(),
+    out = temp();
+  workspace(root, true);
+  const a = save(root, { ...blank, body: "[錯](../secret)" });
+  expect(() => generate(root, out)).toThrow("連結");
+  expect(list(root)).toEqual([a]);
+  save(root, { ...a, body: "可重試" });
+  fs.chmodSync(out, 0o500);
+  try {
+    expect(() => generate(root, out)).toThrow(/EACCES|EPERM/);
+  } finally {
+    fs.chmodSync(out, 0o700);
+  }
+  const p = await serve(generate(root, out));
+  try {
+    expect((await fetch(p.url, { method: "POST" })).status).toBe(404);
+    expect((await fetch(p.url + "..%2Fsite.json")).status).toBe(404);
+    expect(
+      (await fetch(p.url)).headers.get("content-security-policy"),
+    ).toContain("default-src 'none'");
+  } finally {
+    p.stop();
+  }
+  await expect(fetch(p.url)).rejects.toThrow();
+  fs.writeFileSync(join(root, "site.json"), "{}");
+  expect(() => generate(root, out)).toThrow("格式");
+});
