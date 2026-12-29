@@ -201,3 +201,18 @@ test("import outside source and generate referenced image", () => {
   expect(fs.readFileSync(file, "utf8")).toBe(orig);
   expect(fs.readFileSync(join(s, "post-images", "a.png"))).toEqual(data);
 });
+test("changed and foreign files fail preflight", async () => {
+  const root = temp();
+  workspace(root, true);
+  const out = generate(root, temp()),
+    p = await serve(out);
+  try {
+    expect(p.verify()).toBe(out.dir);
+    fs.appendFileSync(join(out.dir, "index.html"), "changed");
+    expect(() => p.verify()).toThrow("變動");
+    fs.writeFileSync(join(out.dir, "secret.txt"), "private");
+    expect(() => p.verify()).toThrow("額外");
+  } finally {
+    p.stop();
+  }
+});

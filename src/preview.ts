@@ -1,9 +1,15 @@
+import { manifest } from "./artifact";
+import { requireValid } from "./store";
 import { Worker } from "node:worker_threads";
 import { createServer } from "node:http";
 import { join, extname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { read, Problem, folder } from "./store";
-type Output = { dir: string; files: string[] };
+type Output = {
+  dir: string;
+  files: string[];
+  manifest: ReturnType<typeof manifest>;
+};
 export function build(root: string, parent: string) {
   return new Promise<Output>((resolve, reject) => {
     const w = new Worker(join(__dirname, "worker.cjs"), {
@@ -16,7 +22,7 @@ export function build(root: string, parent: string) {
     w.once("exit", () => reject(new Problem("生成程序中止")));
   });
 }
-export async function serve({ dir, files }: Output) {
+export async function serve({ dir, files, manifest: expected }: Output) {
   const prefix = "/" + randomUUID() + "/";
   let host = "";
   const server = createServer((req, res) => {
@@ -59,6 +65,13 @@ export async function serve({ dir, files }: Output) {
   if (!addr || typeof addr === "string") throw Error();
   host = "127.0.0.1:" + addr.port;
   return {
+    verify() {
+      requireValid(
+        JSON.stringify(manifest(dir, files)) === JSON.stringify(expected),
+        "輸出已變動，請重新生成",
+      );
+      return dir;
+    },
     url: "http://" + host + prefix,
     stop: () => {
       server.close();

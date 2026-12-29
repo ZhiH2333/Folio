@@ -51,3 +51,7 @@ Phase 3 審查 · 檢查 560×520 真實視窗與萬字輸入、快捷鍵及搜�
 Phase 4 審查 · 已測自製資料與桌面匯入。只承諾 MIGRATION 列出的子集。大型匯入為同步且逐篇檢查，可能暫停回應。中斷後保留部分新站，使用另一空資料夾重試。
 
 - P4-003 · 桌面匯入回歸與原站核對。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P5-001。前一提交 9b798c8。
+
+P5-002 Blocked · 無已批准發布方式或隔離服務端目標。不得以本機預覽或產物檢查代替發布。P6 僅先做獨立打包與回歸。
+
+- P5-001 · 生成清單與產物完整性預檢。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。npm audit 從 25 項降至 0。Forge 8，node-gyp 的 tar 覆寫至 8.2.3。 下一步 P5-002。前一提交 33cccbb。

@@ -35,7 +35,7 @@ function App() {
         post: copy ? { ...post, id: "" } : post,
       });
       if (result.url) setGenerated(new Date().toLocaleTimeString());
-      if (action !== "preview") setUrl(result.url || "");
+      if (action !== "preview" && action !== "reveal") setUrl(result.url || "");
       if (result.report || action === "inspect" || result.site)
         setReport(result.report || "");
       setError(result.error || "");
@@ -233,6 +233,11 @@ function App() {
               onClick={() => run("preview")}
             >
               本機預覽
+            </button>
+          )}
+          {url && (
+            <button disabled={busy || dirty} onClick={() => run("reveal")}>
+              查看產物
             </button>
           )}
           <button disabled={busy} onClick={() => run("image")}>

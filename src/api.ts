@@ -5,6 +5,7 @@ export type Action =
   | "save"
   | "build"
   | "preview"
+  | "reveal"
   | "close"
   | "image"
   | "settings"

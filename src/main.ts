@@ -76,6 +76,7 @@ function register(win: BrowserWindow) {
           action === "image" ||
           action === "build" ||
           action === "preview" ||
+          action === "reveal" ||
           action === "save"
         ) {
           requireValid(
@@ -84,8 +85,14 @@ function register(win: BrowserWindow) {
               workspace(current.root).id === current.id,
             "請重新開啟站點",
           );
+          if (action === "reveal") {
+            requireValid(preview, "請先生成");
+            shell.showItemInFolder(path.join(preview.verify(), "index.html"));
+            return {};
+          }
           if (action === "preview") {
             requireValid(preview, "請先生成");
+            preview.verify();
             await shell.openExternal(preview.url);
             return {};
           }

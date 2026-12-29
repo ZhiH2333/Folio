@@ -1,3 +1,4 @@
+import { manifest } from "./artifact";
 import { list } from "./posts";
 import { read, Problem } from "./store";
 import { relative, isAbsolute, sep as requireSep } from "node:path";
@@ -91,5 +92,5 @@ export function generate(root: string, parent: string) {
       workspace(root).raw === site.raw,
     "內容變更，請重新生成",
   );
-  return { dir, files };
+  return { dir, files, manifest: manifest(dir, files) };
 }

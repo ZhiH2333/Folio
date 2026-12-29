@@ -12,7 +12,7 @@
     "check": "eslint src tests && npm run build && npm test && node tests/desktop.mjs"
   },
   "devDependencies": {
-    "@electron-forge/cli": "^7.11.2",
+    "@electron-forge/cli": "^8.1.2",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -30,5 +30,10 @@
     "vite": "^7.3.8",
     "vitest": "^4.1.12",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "node-gyp": {
+      "tar": "8.2.3"
+    }
   }
 }
