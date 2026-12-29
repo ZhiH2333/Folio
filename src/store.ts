@@ -47,7 +47,10 @@ export function workspace(root: string, create = false) {
   return { id: id as string, title, root, theme: theme as string, raw };
 }
 export function importImage(root: string, path: string) {
-  workspace(root);
+  if (!fs.existsSync(join(root, "site.json"))) folder(root);
+  else workspace(root);
+  if (!fs.existsSync(join(root, "media"))) fs.mkdirSync(join(root, "media"));
+  folder(join(root, "media"));
   const data = read(path, 20000000);
   const ext = imageType(data);
   const file = randomUUID() + "." + ext;

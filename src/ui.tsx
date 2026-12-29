@@ -2,6 +2,7 @@ import "./style.css";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Site, Post, Action } from "./api";
+import { VaultApp } from "./vaultui";
 const blank: Post = {
   draft: false,
   page: false,
@@ -20,6 +21,7 @@ function App() {
   const [generated, setGenerated] = useState("");
   const [url, setUrl] = useState("");
   const [site, setSite] = useState<Site>();
+  const [vault, setVault] = useState<{ id: string; title: string; tree: unknown; index: unknown }>();
   const [error, setError] = useState("");
   const [post, setPost] = useState(blank);
   const [busy, setBusy] = useState(false);
@@ -48,8 +50,18 @@ function App() {
         });
       if (result.site) {
         search("");
+        setVault(undefined);
         setSite(result.site);
         setPost(result.site.posts[0] ?? blank);
+      }
+      if (result.vault && result.tree) {
+        setSite(undefined);
+        setVault({
+          id: result.vault.id,
+          title: result.vault.title,
+          tree: result.tree,
+          index: result.index,
+        });
       }
       const saved = result.saved;
       if (saved && site) {
@@ -99,17 +111,37 @@ function App() {
     }
   }
   const alert = error && <p role="alert">{error}</p>;
+  if (vault)
+    return (
+      <VaultApp
+        vault={{ id: vault.id, title: vault.title }}
+        initialTree={vault.tree as never}
+        initialIndex={vault.index as never}
+        onClose={() => {
+          run("close");
+          setVault(undefined);
+        }}
+      />
+    );
   if (!site)
     return (
       <main className="welcome">
         <h1>Folio</h1>
-        <p>選擇一個空資料夾，開始你的本機站點。</p>
+        <p>建立本地知識工作空間，或開啟既有資料夾。舊版站點仍可開啟。</p>
         <div>
-          <button
-            disabled={busy}
-            className="primary"
-            onClick={() => run("create")}
-          >
+          <button disabled={busy} className="primary" onClick={() => run("createVault")}>
+            建立工作空間
+          </button>{" "}
+          <button disabled={busy} onClick={() => run("openVault")}>
+            開啟工作空間
+          </button>{" "}
+          <button disabled={busy} onClick={() => run("adopt")}>
+            將資料夾作為工作空間
+          </button>
+          <button disabled={busy} onClick={() => run("restore")}>
+            還原上次工作空間
+          </button>
+          <button disabled={busy} onClick={() => run("create")}>
             建立站點
           </button>{" "}
           <button disabled={busy} onClick={() => run("open")}>
