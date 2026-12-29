@@ -212,6 +212,92 @@ form select {
 .welcome button {
   margin: 4px;
 }
+.vault {
+  display: grid;
+  grid-template-columns: clamp(200px, 24vw, 280px) minmax(0, 1fr);
+  height: 100vh;
+}
+.vault aside {
+  background: #f3f5f8;
+  padding: 16px;
+  gap: 10px;
+  overflow: auto;
+}
+.vault .row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 8px;
+}
+.tree button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  min-height: 32px;
+}
+.cm-host {
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid #e4edf3;
+}
+.panes {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+}
+.panes.split {
+  grid-template-columns: 1fr 1fr;
+}
+.panes.source,
+.panes.read {
+  grid-template-columns: 1fr;
+}
+.preview {
+  overflow: auto;
+  padding: 16px 20px;
+}
+.vault footer,
+.backs {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-top: 1px solid #e4edf3;
+  font-size: 13px;
+}
+.palette {
+  position: fixed;
+  inset: 12vh 20vw auto;
+  background: white;
+  border: 1px solid #c5d3df;
+  border-radius: 8px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  z-index: 5;
+}
+.palette input {
+  width: 100%;
+  padding: 8px;
+}
+.graph {
+  width: 100%;
+  height: 240px;
+  background: #fff;
+  border: 1px solid #e4edf3;
+}
+.graph circle {
+  fill: #1d4f91;
+  cursor: pointer;
+}
+.graph text {
+  font-size: 10px;
+}
 .welcome {
   overflow: auto;
 }
