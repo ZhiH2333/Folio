@@ -1,3 +1,4 @@
+import { list } from "./posts";
 import { app, BrowserWindow } from "electron";
 import path from "node:path";
 app.whenReady().then(() => {
@@ -38,11 +39,11 @@ function register(win: BrowserWindow) {
         properties: ["openDirectory", "createDirectory"],
       });
       if (pick.canceled) return {};
-      const { id, title } = workspace(
+      const { id, title, root } = workspace(
         realpathSync(pick.filePaths[0]),
         action === "create",
       );
-      return { site: { id, title } };
+      return { site: { id, title, posts: list(root) } };
     } catch (err) {
       return {
         error:

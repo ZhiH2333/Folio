@@ -16,6 +16,9 @@ function App() {
       {site ? (
         <>
           <h2>{site.title}</h2>
+          {site.posts.map((p) => (
+            <p key={p.id}>{p.title}</p>
+          ))}
           <button onClick={() => setSite(undefined)}>關閉站點</button>
         </>
       ) : (
