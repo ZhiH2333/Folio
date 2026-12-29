@@ -56,3 +56,14 @@ test("reject indirect paths and invalid input", () => {
   fs.symlinkSync(join(root, "site.json"), join(root, "posts", "foreign.md"));
   expect(() => list(root)).toThrow("連結");
 });
+import { generate } from "../src/generate";
+test("isolated builds", () => {
+  const root = temp();
+  workspace(root, true);
+  expect(() => generate(root, root)).toThrow("輸出");
+  const out = temp(),
+    a = generate(root, out),
+    b = generate(root, out);
+  expect(b.dir).not.toEqual(a.dir);
+  expect(fs.readFileSync(join(a.dir, "index.html"), "utf8")).toContain("<h1>");
+});

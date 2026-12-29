@@ -25,3 +25,5 @@ P0-001 至 004 已審查。產品負責人批准 ADR 01–04，git diff --check 
 Phase 1 審查以單寫者本機目錄為界。同步掃描大型站點可能卡頓，外部程式同時寫入仍有競爭風險。目錄選擇與離開確認以測試替身回覆，檔案、IPC、重啟皆真實。
 
 - P1-005 · 拒寫與中斷恢復及取消離開回歸。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P2-001。前一提交 46d2e0a。
+
+- P2-001 · 隔離生成目錄與基礎主題。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P2-002。前一提交 c30c69b。
