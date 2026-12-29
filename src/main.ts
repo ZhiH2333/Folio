@@ -44,8 +44,24 @@ app.whenReady().then(() => {
 app.on("window-all-closed", () => app.quit());
 import { dialog, ipcMain } from "electron";
 import { workspace, Problem, requireValid } from "./store";
+import { readRecent, writeRecent } from "./prefs";
 import { realpathSync } from "node:fs";
-import type { Result, Action } from "./api";
+import type { Result, Action, Site } from "./api";
+function payload(site: ReturnType<typeof workspace>): Site {
+  return {
+    id: site.id,
+    title: site.title,
+    theme: site.theme,
+    root: site.root,
+    posts: list(site.root),
+  };
+}
+function remember(site: ReturnType<typeof workspace>) {
+  writeRecent(realpathSync(app.getPath("userData")), {
+    path: site.root,
+    siteId: site.id,
+  });
+}
 function register(win: BrowserWindow) {
   let plan: ReturnType<typeof inspect> | undefined;
   let current: ReturnType<typeof workspace> | undefined;
@@ -77,6 +93,23 @@ function register(win: BrowserWindow) {
           stop();
           current = undefined;
           return {};
+        }
+        if (action === "restore") {
+          const recent = readRecent(realpathSync(app.getPath("userData")));
+          if (!recent) return {};
+          let root = "";
+          try {
+            root = realpathSync(recent.path);
+          } catch {
+            throw new Problem("上次工作區已不存在，請重新開啟");
+          }
+          const site = workspace(root);
+          requireValid(
+            site.id === recent.siteId,
+            "站點 ID 與上次紀錄不符，請重新開啟",
+          );
+          current = site;
+          return { site: payload(site) };
         }
         if (
           action === "settings" ||
@@ -120,14 +153,7 @@ function register(win: BrowserWindow) {
           }
           if (action === "settings") {
             current = settings(current, data.title, data.theme);
-            return {
-              site: {
-                title: current.title,
-                theme: current.theme,
-                id: current.id,
-                posts: list(current.root),
-              },
-            };
+            return { site: payload(current) };
           }
           if (action === "build") {
             const out = await build(
@@ -164,14 +190,14 @@ function register(win: BrowserWindow) {
           };
         }
         if (action === "migrate") requireValid(plan, "請先檢查來源");
-        const { id, title, root } = workspace(
+        const { root } = workspace(
           action === "migrate" && plan ? migrate(plan, dir) : dir,
           action === "create",
         );
-        const posts = list(root);
         current = workspace(root);
+        remember(current);
         plan = undefined;
-        return { site: { id, title, posts, theme: current.theme } };
+        return { site: payload(current) };
       } catch (err) {
         return {
           error:

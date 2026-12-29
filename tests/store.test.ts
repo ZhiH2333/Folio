@@ -217,3 +217,13 @@ test("changed and foreign files fail preflight", async () => {
     p.stop();
   }
 });
+import { readRecent, writeRecent } from "../src/prefs";
+test("recent workspace preference roundtrip", () => {
+  const userData = temp(),
+    site = workspace(temp(), true);
+  expect(readRecent(userData)).toBeUndefined();
+  writeRecent(userData, { path: site.root, siteId: site.id });
+  expect(readRecent(userData)).toEqual({ path: site.root, siteId: site.id });
+  fs.writeFileSync(join(userData, "recent.json"), "{");
+  expect(() => readRecent(userData)).toThrow("損壞");
+});

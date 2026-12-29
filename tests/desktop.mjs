@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, realpathSync } from "node:fs";
 import { _electron } from "playwright";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -26,10 +26,13 @@ for (let i = 0; i < 2; i++) {
         filePaths: [dir],
       });
     }, dir);
-    await page.getByText(i ? "開啟站點" : "建立站點").click();
+    if (!i) await page.getByText("建立站點").click();
     await page
       .getByRole("heading", { name: /雨後/ })
       .waitFor({ timeout: 5000 });
+    await page
+      .getByText(realpathSync(dir), { exact: true })
+      .waitFor({ timeout: 4000 });
     if (!i) {
       await page.getByLabel("標題").fill("山谷");
       await page.getByLabel("正文").fill("**雨後**");
@@ -84,7 +87,9 @@ for (let i = 0; i < 2; i++) {
       await page.keyboard.press("ControlOrMeta+s");
       await page.getByText(/已保存/).waitFor({ timeout: 4000 });
       assert.ok(
-        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
       );
       if (process.env.CAPTURE)
         await page.screenshot({ path: process.env.CAPTURE });

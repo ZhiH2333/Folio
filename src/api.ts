@@ -1,7 +1,14 @@
-export type Site = { id: string; title: string; theme: string; posts: Post[] };
+export type Site = {
+  id: string;
+  title: string;
+  theme: string;
+  root: string;
+  posts: Post[];
+};
 export type Action =
   | "create"
   | "open"
+  | "restore"
   | "save"
   | "build"
   | "preview"

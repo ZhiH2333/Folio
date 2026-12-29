@@ -66,6 +66,9 @@ function App() {
     }
   }
   useEffect(() => {
+    run("restore");
+  }, []);
+  useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
         !e.isComposing &&
@@ -135,6 +138,10 @@ function App() {
       <aside>
         <b>Folio</b>
         <h2>{site.title}</h2>
+        <p className="path" title={site.root}>
+          {site.root}
+        </p>
+        <p className="path">站點 ID 來自 site.json</p>
         <details>
           <summary>站點設定</summary>
           <form
