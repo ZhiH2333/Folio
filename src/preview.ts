@@ -46,11 +46,14 @@ export async function serve({ dir, files, manifest: expected }: Output) {
         "產物變更",
       );
       const ext = extname(file).slice(1);
+      const types: Record<string, string> = {
+        html: "text/html; charset=utf-8",
+        xml: "application/xml; charset=utf-8",
+        txt: "text/plain; charset=utf-8",
+        json: "application/json; charset=utf-8",
+      };
       res.writeHead(200, {
-        "Content-Type":
-          ext === "html"
-            ? "text/html; charset=utf-8"
-            : "image/" + (ext === "jpg" ? "jpeg" : ext),
+        "Content-Type": types[ext] || "image/" + (ext === "jpg" ? "jpeg" : ext),
         "Content-Security-Policy":
           "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'",
         "X-Content-Type-Options": "nosniff",
