@@ -37,3 +37,5 @@ Phase 2 審查 · 背景程序產生獨立版本，預覽只讀清單，保存�
 - P2-004 · 生成失敗關閉舊預覽並驗證重試。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P3-001。前一提交 9e01c79。
 
 - P3-001 · 草稿隔離與頁面導航分類標籤搜尋。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P3-002。前一提交 4797560。
+
+- P3-002 · 匯入圖片並持久化站名及主題。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P3-003。前一提交 63ee27b。

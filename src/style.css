@@ -180,3 +180,27 @@ section {
 article {
   min-height: 340px;
 }
+form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+form select {
+  margin-left: 6px;
+}
+@media (max-width: 780px) {
+  header {
+    padding: 8px;
+    gap: 6px;
+  }
+  header button {
+    padding: 5px 8px;
+  }
+  article {
+    margin-top: 10px;
+    gap: 10px;
+  }
+  article input {
+    font-size: 20px;
+  }
+}

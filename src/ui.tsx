@@ -23,16 +23,22 @@ function App() {
   const [busy, setBusy] = useState(false);
   const original = site?.posts.find((p) => p.id === post.id) ?? blank;
   const dirty = JSON.stringify(post) !== JSON.stringify(original);
-  async function run(action: Action, copy = false) {
+  async function run(action: Action, copy = false, options = {}) {
     if (busy) return;
     setBusy(true);
     try {
       const result = await window.folio.run(action, {
+        ...options,
         siteId: site?.id,
         post: copy ? { ...post, id: "" } : post,
       });
       if (action !== "preview") setUrl(result.url || "");
       setError(result.error || "");
+      if (result.image)
+        setPost({
+          ...post,
+          body: post.body + "\n![圖片](" + result.image + ")\n",
+        });
       if (result.site) {
         setSite(result.site);
         setPost(result.site.posts[0] ?? blank);
@@ -110,6 +116,38 @@ function App() {
       <aside>
         <b>Folio</b>
         <h2>{site.title}</h2>
+        <details>
+          <summary>站點設定</summary>
+          <form
+            key={site.title + site.theme}
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(
+                "settings",
+                false,
+                Object.fromEntries(new FormData(e.currentTarget)),
+              );
+            }}
+          >
+            <label>
+              站名
+              <input
+                name="title"
+                defaultValue={site.title}
+                required
+                maxLength={150}
+              />
+            </label>
+            <label>
+              主題
+              <select name="theme" defaultValue={site.theme}>
+                <option value="blue">海藍</option>
+                <option value="forest">松綠</option>
+              </select>
+            </label>
+            <button disabled={busy || dirty}>套用設定</button>
+          </form>
+        </details>
         <button disabled={busy} onClick={() => select(blank)}>
           ＋ 新文章
         </button>
@@ -180,6 +218,9 @@ function App() {
               本機預覽
             </button>
           )}
+          <button disabled={busy} onClick={() => run("image")}>
+            附加圖片
+          </button>
         </header>
         {alert}
         <article>

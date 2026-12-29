@@ -1,8 +1,17 @@
-export type Site = { id: string; title: string; posts: Post[] };
-export type Action = "create" | "open" | "save" | "build" | "preview" | "close";
+export type Site = { id: string; title: string; theme: string; posts: Post[] };
+export type Action =
+  | "create"
+  | "open"
+  | "save"
+  | "build"
+  | "preview"
+  | "close"
+  | "image"
+  | "settings";
 export type Result = {
   error?: string;
   url?: string;
+  image?: string;
   saved?: Post;
   site?: Site;
 };

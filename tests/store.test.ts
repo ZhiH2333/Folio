@@ -138,3 +138,25 @@ test("navigation pages, metadata and draft exclusion", () => {
     "遊記 · 旅行",
   );
 });
+import { importImage, settings } from "../src/store";
+test("theme and safe import", () => {
+  const dir = temp(),
+    site = workspace(dir, true);
+  settings(site, "森林", "forest");
+  expect(() => settings(site, "覆寫", "blue")).toThrow("變更");
+  expect(() => importImage(dir, join(dir, "site.json"))).toThrow("PNG");
+  const file = join(temp(), "a.png");
+  fs.writeFileSync(
+    file,
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  );
+  expect(fs.readFileSync(join(dir, importImage(dir, file)))).toEqual(
+    fs.readFileSync(file),
+  );
+  expect(
+    fs.readFileSync(join(generate(dir, temp()).dir, "index.html"), "utf8"),
+  ).toContain("#216144");
+});

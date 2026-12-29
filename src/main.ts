@@ -1,3 +1,4 @@
+import { settings, importImage } from "./store";
 import { build, serve } from "./preview";
 import { shell } from "electron";
 import { save } from "./posts";
@@ -57,7 +58,7 @@ function register(win: BrowserWindow) {
     async (
       e,
       action: Action,
-      data: { siteId: string; post: Post },
+      data: { title: string; theme: string; siteId: string; post: Post },
     ): Promise<Result> => {
       if (busy || e.senderFrame !== win.webContents.mainFrame)
         return { error: "操作中" };
@@ -68,7 +69,13 @@ function register(win: BrowserWindow) {
           current = undefined;
           return {};
         }
-        if (action === "build" || action === "preview" || action === "save") {
+        if (
+          action === "settings" ||
+          action === "image" ||
+          action === "build" ||
+          action === "preview" ||
+          action === "save"
+        ) {
           requireValid(
             current &&
               current.id === data.siteId &&
@@ -81,6 +88,31 @@ function register(win: BrowserWindow) {
             return {};
           }
           stop();
+          if (action === "image") {
+            const pick = await dialog.showOpenDialog(win, {
+              properties: ["openFile"],
+              filters: [
+                {
+                  name: "圖片",
+                  extensions: ["png", "jpg", "jpeg", "webp", "gif"],
+                },
+              ],
+            });
+            return pick.canceled
+              ? {}
+              : { image: importImage(current.root, pick.filePaths[0]) };
+          }
+          if (action === "settings") {
+            current = settings(current, data.title, data.theme);
+            return {
+              site: {
+                title: current.title,
+                theme: current.theme,
+                id: current.id,
+                posts: list(current.root),
+              },
+            };
+          }
           if (action === "build") {
             const out = await build(
               current.root,
@@ -101,8 +133,8 @@ function register(win: BrowserWindow) {
           action === "create",
         );
         const posts = list(root);
-        current = { id, title, root };
-        return { site: { id, title, posts } };
+        current = workspace(root);
+        return { site: { id, title, posts, theme: current.theme } };
       } catch (err) {
         return {
           error:

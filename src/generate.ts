@@ -12,6 +12,11 @@ export function page(title: string, content: string) {
 }
 export function generate(root: string, parent: string) {
   const site = workspace(root);
+  const render = (title: string, body: string) =>
+    page(title, body).replace(
+      "color:#1459a6",
+      site.theme === "forest" ? "color:#216144" : "color:#1459a6",
+    );
   requireValid(
     fs.realpathSync(parent) === parent &&
       (relative(root, parent).startsWith(".." + requireSep) ||
@@ -60,7 +65,7 @@ export function generate(root: string, parent: string) {
     const body = md.renderer.render(tokens, md.options, {});
     fs.writeFileSync(
       join(dir, name),
-      page(
+      render(
         p.title,
         '<a href="index.html">返回首頁</a>' +
           "<small>" +
@@ -76,14 +81,14 @@ export function generate(root: string, parent: string) {
   }
   fs.writeFileSync(
     join(dir, "index.html"),
-    page(site.title, "<nav>" + pages.join("") + "</nav>" + links.join("")),
+    render(site.title, "<nav>" + pages.join("") + "</nav>" + links.join("")),
     {
       flag: "wx",
     },
   );
   requireValid(
     JSON.stringify(all) === JSON.stringify(list(root)) &&
-      workspace(root).title === site.title,
+      workspace(root).raw === site.raw,
     "內容變更，請重新生成",
   );
   return { dir, files };
