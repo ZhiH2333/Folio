@@ -33,12 +33,15 @@ for (let i = 0; i < 2; i++) {
     await page
       .getByText(realpathSync(dir), { exact: true })
       .waitFor({ timeout: 4000 });
+    await page.getByRole("button", { name: "文章", exact: true }).click();
     if (!i) {
+      await page.getByRole("button", { name: "新文章" }).click();
       await page.getByLabel("標題").fill("山谷");
       await page.getByLabel("正文").fill("**雨後**");
       await page.getByRole("button", { name: "保存", exact: true }).click();
       await page.getByText(/已保存/).waitFor({ timeout: 4000 });
     } else {
+      await page.getByRole("button", { name: "山谷" }).click();
       assert.equal(await page.getByLabel("標題").inputValue(), "山谷");
       assert.equal(await page.getByLabel("正文").inputValue(), "**雨後**");
     }
@@ -57,7 +60,10 @@ for (let i = 0; i < 2; i++) {
     await preview.waitFor({ timeout: 6000 });
     const url = await preview.getAttribute("title");
     const home = await (await fetch(url)).text();
-    const link = home.match(/href="([^"]+.html)"/)[1];
+    const link = [...home.matchAll(/href="([^"]+\.html)"/g)]
+      .map((m) => m[1])
+      .find((href) => href !== "index.html" && !href.includes("/"));
+    assert.ok(link);
     assert.match(await (await fetch(url + link)).text(), /<strong>雨後/);
     assert.equal((await fetch(url + "site.json")).status, 404);
     if (i) {
@@ -78,11 +84,11 @@ for (let i = 0; i < 2; i++) {
       await app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].setSize(560, 520),
       );
+      await page.getByRole("button", { name: "返回列表" }).click();
       await page.getByLabel("搜尋").fill("無此標題");
-      assert.equal(await page.locator("nav button").count(), 0);
+      assert.equal(await page.locator(".cards > button").count(), 0);
       await page.getByLabel("搜尋").fill("");
-      await page.getByText(/內容設定/).click();
-      await page.getByLabel("標籤").fill("行旅");
+      await page.getByRole("button", { name: "山谷" }).click();
       await page.getByLabel("正文").fill("山徑".repeat(5000));
       await page.keyboard.press("ControlOrMeta+s");
       await page.getByText(/已保存/).waitFor({ timeout: 4000 });
@@ -95,6 +101,54 @@ for (let i = 0; i < 2; i++) {
         await page.screenshot({ path: process.env.CAPTURE });
     }
     if (i) {
+      await page.getByRole("button", { name: "分類", exact: true }).click();
+      await page.getByLabel("分類名稱").fill("遊記");
+      await page.getByRole("button", { name: "新增分類" }).click();
+      await page.getByLabel("遊記", { exact: true }).waitFor({ timeout: 4000 });
+      await page.getByRole("button", { name: "標籤", exact: true }).click();
+      await page.getByLabel("標籤名稱").fill("行旅");
+      await page.getByRole("button", { name: "新增標籤" }).click();
+      await page.getByLabel("行旅", { exact: true }).waitFor({ timeout: 4000 });
+      await page.getByRole("button", { name: "選單", exact: true }).click();
+      await page.getByLabel("選單名稱").fill("分類");
+      await page.getByLabel("選單連結").fill("categories.html");
+      await page.getByRole("button", { name: "新增選單" }).click();
+      await page.getByLabel("分類連結").waitFor({ timeout: 4000 });
+      await page.getByRole("button", { name: "文章", exact: true }).click();
+      await page.getByRole("button", { name: "山谷" }).click();
+      await page.getByLabel("分類").selectOption("遊記");
+      await page.getByLabel("行旅", { exact: true }).check();
+      await page.getByRole("button", { name: "保存", exact: true }).click();
+      await page.getByText(/已保存/).waitFor({ timeout: 4000 });
+      const png = join(tmpdir(), "folio-dot.png");
+      writeFileSync(
+        png,
+        Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      );
+      await app.evaluate(({ dialog }, png) => {
+        dialog.showOpenDialog = async () => ({
+          canceled: false,
+          filePaths: [png],
+        });
+      }, png);
+      await page.getByRole("button", { name: "媒體", exact: true }).click();
+      await page.getByRole("button", { name: "匯入圖片" }).click();
+      await page.getByRole("button", { name: "刪除" }).waitFor({ timeout: 4000 });
+      await page.getByRole("button", { name: "刪除" }).click();
+      await page.getByText("尚無圖片").waitFor({ timeout: 4000 });
+      await page.getByRole("button", { name: "主題", exact: true }).click();
+      await page.getByLabel("站點簡介").fill("山谷手記");
+      await page.getByRole("button", { name: "套用主題配置" }).click();
+      await page.getByRole("heading", { name: /雨後/ }).waitFor({ timeout: 4000 });
+      await page.getByText("生成網站").click();
+      await page.getByText("本機預覽").waitFor({ timeout: 6000 });
+      const built = await preview.getAttribute("title");
+      assert.match(await (await fetch(built)).text(), /山谷手記/);
+      assert.match(await (await fetch(built + "categories.html")).text(), /遊記/);
+      await page.getByRole("button", { name: "配置", exact: true }).click();
       await page.getByText("關閉站點").click();
       const src = mkdtempSync(join(tmpdir(), "source-")),
         dest = mkdtempSync(join(tmpdir(), "dest-"));
@@ -117,6 +171,7 @@ for (let i = 0; i < 2; i++) {
       await page
         .getByRole("button", { name: "來源文章" })
         .waitFor({ timeout: 5000 });
+      await page.getByRole("button", { name: "來源文章" }).click();
       assert.equal(await page.getByLabel("正文").inputValue(), "原文");
       assert.equal(readFileSync(file, "utf8"), raw);
     }
