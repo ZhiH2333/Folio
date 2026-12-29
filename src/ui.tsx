@@ -1,7 +1,12 @@
+import "@fontsource/roboto/latin-400.css";
+import "@fontsource/roboto/latin-500.css";
+import "@fontsource/roboto/latin-700.css";
+import "material-symbols/rounded.css";
 import "./style.css";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Site, Post, Action } from "./api";
+import { Icon } from "./icon";
 import {
   ArticlesView,
   TermsView,
@@ -23,13 +28,13 @@ const blank: Post = {
   updated: "",
 };
 const pages = [
-  ["articles", "文章"],
-  ["menus", "選單"],
-  ["categories", "分類"],
-  ["tags", "標籤"],
-  ["media", "媒體"],
-  ["theme", "主題"],
-  ["settings", "配置"],
+  ["articles", "文章", "article"],
+  ["menus", "選單", "menu"],
+  ["categories", "分類", "category"],
+  ["tags", "標籤", "sell"],
+  ["media", "媒體", "image"],
+  ["theme", "主題", "palette"],
+  ["settings", "配置", "settings"],
 ] as const;
 type Page = (typeof pages)[number][0];
 function App() {
@@ -43,10 +48,15 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState<Page>("articles");
   const [editing, setEditing] = useState(false);
+  const [railOpen, setRailOpen] = useState(true);
+  const [compact, setCompact] = useState(
+    () => window.matchMedia("(max-width: 599px)").matches,
+  );
   const original = site?.posts.find((p) => p.id === post.id) ?? blank;
   const dirty = (Object.keys(post) as (keyof Post)[]).some(
     (k) => post[k] !== original[k],
   );
+  const pageLabel = pages.find(([id]) => id === page)?.[1] ?? "文章";
   async function run(action: Action, copy = false, options = {}) {
     if (busy) return;
     setBusy(true);
@@ -68,7 +78,12 @@ function App() {
         });
       if (result.site) {
         setSite(result.site);
-        if (action === "restore" || action === "open" || action === "create" || action === "migrate") {
+        if (
+          action === "restore" ||
+          action === "open" ||
+          action === "create" ||
+          action === "migrate"
+        ) {
           search("");
           setPage("articles");
           setEditing(false);
@@ -91,6 +106,13 @@ function App() {
   }
   useEffect(() => {
     run("restore");
+  }, []);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 599px)");
+    const sync = () => setCompact(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -127,7 +149,24 @@ function App() {
     setEditing(false);
     setPost(blank);
   }
+  function startPost() {
+    if (!guard()) return;
+    setPage("articles");
+    setPost(blank);
+    setEditing(true);
+  }
   const alert = error && <p role="alert">{error}</p>;
+  const destinations = pages.map(([id, label, icon]) => (
+    <button
+      key={id}
+      disabled={busy}
+      aria-current={page === id}
+      onClick={() => go(id)}
+    >
+      <Icon name={icon} fill={page === id} />
+      {label}
+    </button>
+  ));
   if (!site)
     return (
       <main className="welcome">
@@ -136,22 +175,37 @@ function App() {
         <div>
           <button
             disabled={busy}
-            className="primary"
+            className="filled"
             onClick={() => run("create")}
           >
+            <Icon name="add" fill />
             建立站點
-          </button>{" "}
-          <button disabled={busy} onClick={() => run("open")}>
+          </button>
+          <button
+            disabled={busy}
+            className="outlined"
+            onClick={() => run("open")}
+          >
+            <Icon name="folder_open" />
             開啟站點
           </button>
-          <button disabled={busy} onClick={() => run("inspect")}>
+          <button
+            disabled={busy}
+            className="text"
+            onClick={() => run("inspect")}
+          >
+            <Icon name="travel_explore" />
             檢查 Gridea 來源
           </button>
         </div>
         {report && (
           <div className="report">
             <p>{report}</p>
-            <button disabled={busy} onClick={() => run("migrate")}>
+            <button
+              disabled={busy}
+              className="tonal"
+              onClick={() => run("migrate")}
+            >
               選擇站外空資料夾並匯入
             </button>
           </div>
@@ -160,37 +214,65 @@ function App() {
       </main>
     );
   return (
-    <main className="desk">
-      <aside>
-        <b>Folio</b>
-        <h2>{site.title}</h2>
-        <p className="path" title={site.root}>
-          {site.root}
-        </p>
-        <button
-          disabled={busy}
-          onClick={() => {
-            if (!guard()) return;
-            run("open");
-          }}
-        >
-          切換工作區
-        </button>
-        <nav aria-label="站點模組">
-          {pages.map(([id, label]) => (
+    <main className={"desk" + (compact ? " compact" : "")}>
+      {!compact && (
+        <aside className={"rail" + (railOpen ? "" : " collapsed")}>
+          <div className="rail-top">
             <button
-              key={id}
-              disabled={busy}
-              aria-current={page === id}
-              onClick={() => go(id)}
+              className="icon-btn"
+              aria-label={railOpen ? "收合導航" : "展開導航"}
+              onClick={() => setRailOpen(!railOpen)}
             >
-              {label}
+              <Icon name={railOpen ? "menu_open" : "menu"} />
             </button>
-          ))}
-        </nav>
-      </aside>
+            {railOpen && <b>Folio</b>}
+          </div>
+          <p className="site-name">{site.title}</p>
+          <p className="path" title={site.root}>
+            {site.root}
+          </p>
+          <button
+            className="fab"
+            disabled={busy}
+            onClick={startPost}
+            title="新文章"
+          >
+            <Icon name="add" fill />
+            <span className="fab-label">新文章</span>
+          </button>
+          <button
+            className="outlined"
+            disabled={busy}
+            onClick={() => {
+              if (!guard()) return;
+              run("open");
+            }}
+          >
+            <Icon name="folder_open" />
+            <span className="switch-label">切換工作區</span>
+          </button>
+          <nav className="rail-nav" aria-label="站點模組">
+            {destinations}
+          </nav>
+        </aside>
+      )}
       <section>
         <header className="app-bar">
+          {compact && (
+            <button
+              className="icon-btn"
+              aria-label="切換工作區"
+              disabled={busy}
+              onClick={() => {
+                if (!guard()) return;
+                run("open");
+              }}
+            >
+              <Icon name="folder_open" />
+            </button>
+          )}
+          <h2>{site.title}</h2>
+          <h1>{pageLabel}</h1>
           <span role="status">
             {busy
               ? "處理中…"
@@ -204,35 +286,59 @@ function App() {
           </span>
           <button
             disabled={busy || !dirty}
-            className="primary"
+            className="filled"
             onClick={() => run("save")}
           >
+            <Icon name="save" />
             保存
           </button>
+        </header>
+        <div className="page-toolbar">
           {error && dirty && (
-            <button disabled={busy} onClick={() => run("save", true)}>
+            <button
+              disabled={busy}
+              className="tonal"
+              onClick={() => run("save", true)}
+            >
               另存新文章
             </button>
           )}
-          <button disabled={busy || dirty} onClick={() => run("build")}>
+          <button
+            disabled={busy || dirty}
+            className="tonal"
+            onClick={() => run("build")}
+          >
+            <Icon name="web" />
             生成網站
           </button>
           {url && (
             <button
               title={url}
               disabled={busy || dirty}
+              className="outlined"
               onClick={() => run("preview")}
             >
+              <Icon name="open_in_new" />
               本機預覽
             </button>
           )}
           {url && (
-            <button disabled={busy || dirty} onClick={() => run("reveal")}>
+            <button
+              disabled={busy || dirty}
+              className="text"
+              onClick={() => run("reveal")}
+            >
+              <Icon name="folder" />
               查看產物
             </button>
           )}
           {page === "articles" && editing && (
-            <button disabled={busy} onClick={() => run("image")}>
+            <button
+              disabled={busy}
+              className="outlined"
+              onClick={() => run("image")}
+            >
+              <Icon name="image" />
               附加圖片
             </button>
           )}
@@ -241,7 +347,7 @@ function App() {
               {dirty ? "尚未生成最新修改" : "上次生成 " + generated}
             </small>
           )}
-        </header>
+        </div>
         {alert}
         {page === "articles" && (
           <ArticlesView
@@ -251,11 +357,6 @@ function App() {
             busy={busy}
             editing={editing}
             onSearch={search}
-            onNew={() => {
-              if (!guard()) return;
-              setPost(blank);
-              setEditing(true);
-            }}
             onEdit={(p) => {
               if (!guard()) return;
               setPost(p);
@@ -339,6 +440,22 @@ function App() {
           />
         )}
       </section>
+      {compact && (
+        <>
+          <button
+            className="fab-float"
+            disabled={busy}
+            onClick={startPost}
+            aria-label="新文章"
+          >
+            <Icon name="add" fill />
+            <span className="fab-label">新文章</span>
+          </button>
+          <nav className="nav-bar" aria-label="站點模組">
+            {destinations}
+          </nav>
+        </>
+      )}
     </main>
   );
 }

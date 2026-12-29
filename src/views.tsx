@@ -1,4 +1,5 @@
 import type { MediaFile, MenuItem, Post, Site, Term } from "./api";
+import { Icon } from "./icon";
 export function ArticlesView({
   site,
   post,
@@ -6,7 +7,6 @@ export function ArticlesView({
   busy,
   editing,
   onSearch,
-  onNew,
   onEdit,
   onBack,
   onChange,
@@ -17,7 +17,6 @@ export function ArticlesView({
   busy: boolean;
   editing: boolean;
   onSearch: (q: string) => void;
-  onNew: () => void;
   onEdit: (post: Post) => void;
   onBack: () => void;
   onChange: (post: Post) => void;
@@ -25,20 +24,17 @@ export function ArticlesView({
   if (!editing)
     return (
       <section className="panel">
-        <div className="toolbar">
-          <h2>文章</h2>
-          <button className="primary" disabled={busy} onClick={onNew}>
-            新文章
-          </button>
+        <div className="search-bar">
+          <Icon name="search" />
+          <input
+            type="search"
+            aria-label="搜尋"
+            placeholder="搜尋文章或標籤"
+            value={q}
+            onChange={(e) => onSearch(e.target.value)}
+          />
         </div>
-        <input
-          type="search"
-          aria-label="搜尋"
-          placeholder="搜尋文章或標籤"
-          value={q}
-          onChange={(e) => onSearch(e.target.value)}
-        />
-        <div className="cards">
+        <ul className="list">
           {site.posts.length === 0 && <p>尚無文章</p>}
           {site.posts
             .filter((p) =>
@@ -48,21 +44,28 @@ export function ArticlesView({
                 .includes(q.toLowerCase()),
             )
             .map((p) => (
-              <button
-                key={p.id}
-                disabled={busy}
-                onClick={() => onEdit(p)}
-              >
-                <b>
-                  {p.draft ? "草稿 · " : p.page ? "頁面 · " : ""}
-                  {p.title}
-                </b>
-                <small>
-                  {[p.category, p.tags].filter(Boolean).join(" · ") || "未分類"}
-                </small>
-              </button>
+              <li key={p.id}>
+                <button
+                  className="list-item"
+                  disabled={busy}
+                  onClick={() => onEdit(p)}
+                >
+                  <Icon name={p.page ? "description" : "article"} />
+                  <span>
+                    <b>
+                      {p.draft ? "草稿 · " : p.page ? "頁面 · " : ""}
+                      {p.title}
+                    </b>
+                    <small>
+                      {[p.category, p.tags].filter(Boolean).join(" · ") ||
+                        "未分類"}
+                    </small>
+                  </span>
+                  <Icon name="chevron_right" />
+                </button>
+              </li>
             ))}
-        </div>
+        </ul>
       </section>
     );
   const tags = (post.tags || "")
@@ -71,7 +74,8 @@ export function ArticlesView({
     .filter(Boolean);
   return (
     <article>
-      <button disabled={busy} onClick={onBack}>
+      <button className="text" disabled={busy} onClick={onBack}>
+        <Icon name="arrow_back" />
         返回列表
       </button>
       <input
@@ -170,9 +174,6 @@ export function TermsView({
 }) {
   return (
     <section className="panel">
-      <div className="toolbar">
-        <h2>{title}</h2>
-      </div>
       <form
         className="inline"
         onSubmit={(e) => {
@@ -187,51 +188,69 @@ export function TermsView({
       >
         <input name="name" aria-label={title + "名稱"} placeholder="名稱" required />
         <input name="slug" aria-label={title + "代稱"} placeholder="網址代稱，可留空" />
-        <button disabled={busy}>新增{title}</button>
+        <button className="filled" disabled={busy}>
+          <Icon name="add" />
+          新增{title}
+        </button>
       </form>
-      <div className="cards">
+      <ul className="list">
         {items.length === 0 && <p>尚無{title}</p>}
         {items.map((item, index) => (
-          <form
-            key={item.id}
-            className="card"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              onSave({
-                id: item.id,
-                name: String(data.get("name") || ""),
-                slug: String(data.get("slug") || ""),
-              });
-            }}
-          >
-            <input name="name" defaultValue={item.name} aria-label={item.name} />
-            <input name="slug" defaultValue={item.slug} aria-label={item.name + "代稱"} />
-            <button disabled={busy}>保存</button>
-            <button
-              type="button"
-              disabled={busy || index === 0}
-              onClick={() => onSort(move(items, index, -1).map((x) => x.id))}
+          <li key={item.id}>
+            <form
+              className="card"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                onSave({
+                  id: item.id,
+                  name: String(data.get("name") || ""),
+                  slug: String(data.get("slug") || ""),
+                });
+              }}
             >
-              上移
-            </button>
-            <button
-              type="button"
-              disabled={busy || index === items.length - 1}
-              onClick={() => onSort(move(items, index, 1).map((x) => x.id))}
-            >
-              下移
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onDelete(item.id)}
-            >
-              刪除
-            </button>
-          </form>
+              <div className="card-fields">
+                <input name="name" defaultValue={item.name} aria-label={item.name} />
+                <input
+                  name="slug"
+                  defaultValue={item.slug}
+                  aria-label={item.name + "代稱"}
+                />
+              </div>
+              <div className="toolbar">
+                <button className="tonal" disabled={busy}>
+                  保存
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  disabled={busy || index === 0}
+                  onClick={() => onSort(move(items, index, -1).map((x) => x.id))}
+                >
+                  上移
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  disabled={busy || index === items.length - 1}
+                  onClick={() => onSort(move(items, index, 1).map((x) => x.id))}
+                >
+                  下移
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  disabled={busy}
+                  onClick={() => onDelete(item.id)}
+                >
+                  <Icon name="delete" />
+                  刪除
+                </button>
+              </div>
+            </form>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -266,9 +285,6 @@ export function MenusView({
   ];
   return (
     <section className="panel">
-      <div className="toolbar">
-        <h2>選單</h2>
-      </div>
       <form
         className="inline"
         onSubmit={(e) => {
@@ -296,50 +312,72 @@ export function MenusView({
             </option>
           ))}
         </datalist>
-        <button disabled={busy}>新增選單</button>
+        <button className="filled" disabled={busy}>
+          <Icon name="add" />
+          新增選單
+        </button>
       </form>
-      <div className="cards">
+      <ul className="list">
         {site.menus.map((item, index) => (
-          <form
-            key={item.id}
-            className="card"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              onSave({
-                id: item.id,
-                name: String(data.get("name") || ""),
-                link: String(data.get("link") || ""),
-              });
-            }}
-          >
-            <input name="name" defaultValue={item.name} aria-label={item.name} />
-            <input name="link" defaultValue={item.link} aria-label={item.name + "連結"} />
-            <button disabled={busy}>保存</button>
-            <button
-              type="button"
-              disabled={busy || index === 0}
-              onClick={() =>
-                onSort(move(site.menus, index, -1).map((x) => x.id))
-              }
+          <li key={item.id}>
+            <form
+              className="card"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                onSave({
+                  id: item.id,
+                  name: String(data.get("name") || ""),
+                  link: String(data.get("link") || ""),
+                });
+              }}
             >
-              上移
-            </button>
-            <button
-              type="button"
-              disabled={busy || index === site.menus.length - 1}
-              onClick={() =>
-                onSort(move(site.menus, index, 1).map((x) => x.id))
-              }
-            >
-              下移
-            </button>
-            <button type="button" disabled={busy} onClick={() => onDelete(item.id)}>
-              刪除
-            </button>
-          </form>
+              <div className="card-fields">
+                <input name="name" defaultValue={item.name} aria-label={item.name} />
+                <input
+                  name="link"
+                  defaultValue={item.link}
+                  aria-label={item.name + "連結"}
+                />
+              </div>
+              <div className="toolbar">
+                <button className="tonal" disabled={busy}>
+                  保存
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  disabled={busy || index === 0}
+                  onClick={() =>
+                    onSort(move(site.menus, index, -1).map((x) => x.id))
+                  }
+                >
+                  上移
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  disabled={busy || index === site.menus.length - 1}
+                  onClick={() =>
+                    onSort(move(site.menus, index, 1).map((x) => x.id))
+                  }
+                >
+                  下移
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  disabled={busy}
+                  onClick={() => onDelete(item.id)}
+                >
+                  <Icon name="delete" />
+                  刪除
+                </button>
+              </div>
+            </form>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
@@ -357,8 +395,8 @@ export function MediaView({
   return (
     <section className="panel">
       <div className="toolbar">
-        <h2>媒體</h2>
-        <button className="primary" disabled={busy} onClick={onImport}>
+        <button className="filled" disabled={busy} onClick={onImport}>
+          <Icon name="upload" />
           匯入圖片
         </button>
       </div>
@@ -368,7 +406,12 @@ export function MediaView({
           <figure key={item.name}>
             <img src={item.preview} alt={item.name} />
             <figcaption>{item.path}</figcaption>
-            <button disabled={busy} onClick={() => onDelete(item.name)}>
+            <button
+              className="text"
+              disabled={busy}
+              onClick={() => onDelete(item.name)}
+            >
+              <Icon name="delete" />
               刪除
             </button>
           </figure>
@@ -390,7 +433,6 @@ export function ThemeView({
 }) {
   return (
     <section className="panel">
-      <h2>主題</h2>
       <form
         key={site.title + site.theme + site.description}
         onSubmit={(e) => {
@@ -437,7 +479,10 @@ export function ThemeView({
             aria-label="站點簡介"
           />
         </label>
-        <button disabled={busy || dirty}>套用主題配置</button>
+        <button className="filled" disabled={busy || dirty}>
+          <Icon name="palette" />
+          套用主題配置
+        </button>
       </form>
     </section>
   );
@@ -463,26 +508,28 @@ export function SettingsView({
 }) {
   return (
     <section className="panel">
-      <h2>配置</h2>
       <p>工作區路徑：{site.root}</p>
       <p>站點 ID 來自 site.json：{site.id}</p>
       <div className="toolbar">
-        <button disabled={busy} onClick={onOpen}>
+        <button className="outlined" disabled={busy} onClick={onOpen}>
+          <Icon name="folder_open" />
           切換工作區
         </button>
-        <button disabled={busy} onClick={onCreate}>
+        <button className="tonal" disabled={busy} onClick={onCreate}>
+          <Icon name="add" />
           建立站點
         </button>
-        <button disabled={busy} onClick={onClose}>
+        <button className="text" disabled={busy} onClick={onClose}>
           關閉站點
         </button>
       </div>
       <div className="toolbar">
-        <button disabled={busy} onClick={onInspect}>
+        <button className="outlined" disabled={busy} onClick={onInspect}>
+          <Icon name="travel_explore" />
           檢查 Gridea 來源
         </button>
         {report && (
-          <button disabled={busy} onClick={onMigrate}>
+          <button className="tonal" disabled={busy} onClick={onMigrate}>
             選擇站外空資料夾並匯入
           </button>
         )}
