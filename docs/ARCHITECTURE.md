@@ -1,6 +1,6 @@
-# Phase 0 技術可行性與決策提案
+# Folio 架構與決策紀錄
 
-**產品負責人於本輪批准 ADR 01–04。首發 macOS ARM64，後續 Windows x64、Linux x64。採 Electron、React、TypeScript、Vite、Forge、Vitest、Playwright、ESLint、Prettier。模組化單體，Markdown + YAML 檔頭 + JSON，markdown-it 自有生成層。下表保留比較紀錄。** 評估依據是離線完成一篇文章從儲存到預覽的成本、資料可攜性與可驗證性。現有環境能查核依賴宣告，尚未實測安裝、效能、打包或原生操作。
+**產品負責人於本輪批准 ADR 01–04。首發 macOS ARM64，後續 Windows x64、Linux x64。採 Electron、React、TypeScript、Vite、Forge、Vitest、Playwright、ESLint、Prettier。模組化單體，Markdown + YAML 檔頭 + JSON，markdown-it 自有生成層。下表保留比較紀錄。** 評估依據是離線完成一篇文章從儲存到預覽的成本、資料可攜性與可驗證性。實測結果見 STATUS，以下成本比較保留初始評估。
 
 ## ADR 01　先在哪裡交付
 
