@@ -29,6 +29,15 @@ for (let i = 0; i < 2; i++) {
     await page
       .getByRole("heading", { name: /雨後/ })
       .waitFor({ timeout: 5000 });
+    if (!i) {
+      await page.getByLabel("標題").fill("山谷");
+      await page.getByLabel("正文").fill("**雨後**");
+      await page.getByRole("button", { name: "保存", exact: true }).click();
+      await page.getByText(/已保存/).waitFor({ timeout: 4000 });
+    } else {
+      assert.equal(await page.getByLabel("標題").inputValue(), "山谷");
+      assert.equal(await page.getByLabel("正文").inputValue(), "**雨後**");
+    }
     console.log("desktop launch", i + 1);
   } finally {
     await app.close();

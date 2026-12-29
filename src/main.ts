@@ -1,3 +1,5 @@
+import { save } from "./posts";
+import type { Post } from "./api";
 import { list } from "./posts";
 import { app, BrowserWindow } from "electron";
 import path from "node:path";
@@ -28,31 +30,50 @@ import { workspace, Problem, requireValid } from "./store";
 import { realpathSync } from "node:fs";
 import type { Result, Action } from "./api";
 function register(win: BrowserWindow) {
+  let current: ReturnType<typeof workspace> | undefined;
   let busy = false;
-  ipcMain.handle("folio", async (e, action: Action): Promise<Result> => {
-    if (busy || e.senderFrame !== win.webContents.mainFrame)
-      return { error: "操作中" };
-    busy = true;
-    try {
-      requireValid(action === "open" || action === "create", "未知操作");
-      const pick = await dialog.showOpenDialog(win, {
-        properties: ["openDirectory", "createDirectory"],
-      });
-      if (pick.canceled) return {};
-      const { id, title, root } = workspace(
-        realpathSync(pick.filePaths[0]),
-        action === "create",
-      );
-      return { site: { id, title, posts: list(root) } };
-    } catch (err) {
-      return {
-        error:
-          err instanceof Problem
-            ? err.message
-            : "無法讀寫，請檢查站點格式、權限與磁碟空間",
-      };
-    } finally {
-      busy = false;
-    }
-  });
+  ipcMain.handle(
+    "folio",
+    async (
+      e,
+      action: Action,
+      data: { siteId: string; post: Post },
+    ): Promise<Result> => {
+      if (busy || e.senderFrame !== win.webContents.mainFrame)
+        return { error: "操作中" };
+      busy = true;
+      try {
+        if (action === "save") {
+          requireValid(
+            current &&
+              current.id === data.siteId &&
+              workspace(current.root).id === current.id,
+            "請重新開啟站點",
+          );
+          return { saved: save(current.root, data.post) };
+        }
+        requireValid(action === "open" || action === "create", "未知操作");
+        const pick = await dialog.showOpenDialog(win, {
+          properties: ["openDirectory", "createDirectory"],
+        });
+        if (pick.canceled) return {};
+        const { id, title, root } = workspace(
+          realpathSync(pick.filePaths[0]),
+          action === "create",
+        );
+        const posts = list(root);
+        current = { id, title, root };
+        return { site: { id, title, posts } };
+      } catch (err) {
+        return {
+          error:
+            err instanceof Problem
+              ? err.message
+              : "無法讀寫，請檢查站點格式、權限與磁碟空間",
+        };
+      } finally {
+        busy = false;
+      }
+    },
+  );
 }

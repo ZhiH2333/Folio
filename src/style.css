@@ -59,3 +59,86 @@ h1 {
   color: #485d72;
   margin: 14px 0 36px;
 }
+.desk {
+  display: grid;
+  grid-template-columns: clamp(176px, 24vw, 280px) minmax(0, 1fr);
+  height: 100vh;
+}
+aside,
+section,
+article,
+nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+aside {
+  background: #eff4f7;
+  padding: 22px 16px;
+  gap: 14px;
+  overflow: auto;
+}
+aside b {
+  font: italic bold 27px Georgia;
+  color: #1459a6;
+}
+aside h2 {
+  font-size: 17px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+nav {
+  overflow: auto;
+  flex: 1;
+  min-height: 70px;
+  gap: 5px;
+}
+nav button {
+  text-align: left;
+  background: none;
+  border: none;
+  overflow-wrap: anywhere;
+}
+nav [aria-current="true"] {
+  background: #d4e5f5;
+  color: #104879;
+}
+header {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 14px 5%;
+  border-bottom: 1px solid #e4edf3;
+}
+header span {
+  margin-right: auto;
+  font-size: 13px;
+}
+article {
+  flex: 1;
+  width: 88%;
+  max-width: 720px;
+  margin: 4vh auto 0;
+  gap: 20px;
+}
+article input,
+textarea {
+  border: 0;
+  padding: 8px;
+  width: 100%;
+}
+article input {
+  font-size: 26px;
+  font-weight: 650;
+}
+textarea {
+  resize: none;
+  flex: 1;
+  font-size: 17px;
+  line-height: 1.85;
+}
+[role="alert"] {
+  color: #a12632;
+  margin: 10px 5%;
+}

@@ -1,6 +1,6 @@
 export type Site = { id: string; title: string; posts: Post[] };
-export type Action = "create" | "open";
-export type Result = { error?: string; site?: Site };
+export type Action = "create" | "open" | "save";
+export type Result = { error?: string; saved?: Post; site?: Site };
 declare global {
   interface Window {
     folio: { run: (action: Action, data?: unknown) => Promise<Result> };

@@ -1,38 +1,167 @@
 import "./style.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import type { Site, Action } from "./api";
+import type { Site, Post, Action } from "./api";
+const blank: Post = {
+  title: "",
+  body: "",
+  id: "",
+  revision: "",
+  slug: "",
+  updated: "",
+};
 function App() {
   const [site, setSite] = useState<Site>();
   const [error, setError] = useState("");
-  async function run(action: Action) {
-    const result = await window.folio.run(action);
-    setError(result.error || "");
-    if (result.site) setSite(result.site);
+  const [post, setPost] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const original = site?.posts.find((p) => p.id === post.id) ?? blank;
+  const dirty = post.title !== original.title || post.body !== original.body;
+  async function run(action: Action, copy = false) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await window.folio.run(action, {
+        siteId: site?.id,
+        post: copy ? { ...post, id: "" } : post,
+      });
+      setError(result.error || "");
+      if (result.site) {
+        setSite(result.site);
+        setPost(result.site.posts[0] ?? blank);
+      }
+      const saved = result.saved;
+      if (saved && site) {
+        setPost(saved);
+        setSite({
+          ...site,
+          posts: [saved, ...site.posts.filter((p) => p.id !== saved.id)],
+        });
+      }
+    } catch {
+      setError("操作中斷，請核對檔案");
+    } finally {
+      setBusy(false);
+    }
   }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        !e.isComposing &&
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "s"
+      ) {
+        e.preventDefault();
+        if (dirty) run("save");
+      }
+    }
+    function leave(e: BeforeUnloadEvent) {
+      if (dirty || busy) {
+        e.preventDefault();
+        e.returnValue = false;
+      }
+    }
+    window.addEventListener("keydown", key);
+    window.addEventListener("beforeunload", leave);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("beforeunload", leave);
+    };
+  });
+  function select(p?: Post) {
+    if (dirty && !confirm("放棄未保存內容？取消可返回保存。")) return;
+    setError("");
+    setPost(p ?? blank);
+    if (!p) setSite(undefined);
+  }
+  const alert = error && <p role="alert">{error}</p>;
+  if (!site)
+    return (
+      <main className="welcome">
+        <h1>Folio</h1>
+        <p>選擇一個空資料夾，開始你的本機站點。</p>
+        <div>
+          <button
+            disabled={busy}
+            className="primary"
+            onClick={() => run("create")}
+          >
+            建立站點
+          </button>{" "}
+          <button disabled={busy} onClick={() => run("open")}>
+            開啟站點
+          </button>
+        </div>
+        {alert}
+      </main>
+    );
   return (
-    <main className="welcome">
-      <h1>Folio</h1>
-      {site ? (
-        <>
-          <h2>{site.title}</h2>
+    <main className="desk">
+      <aside>
+        <b>Folio</b>
+        <h2>{site.title}</h2>
+        <button disabled={busy} onClick={() => select(blank)}>
+          ＋ 新文章
+        </button>
+        <nav>
+          {site.posts.length === 0 && <p>尚無文章</p>}
           {site.posts.map((p) => (
-            <p key={p.id}>{p.title}</p>
+            <button
+              key={p.id}
+              disabled={busy}
+              aria-current={p.id === post.id}
+              onClick={() => select(p)}
+            >
+              {p.title}
+            </button>
           ))}
-          <button onClick={() => setSite(undefined)}>關閉站點</button>
-        </>
-      ) : (
-        <>
-          <p>選擇一個空資料夾，開始你的本機站點。</p>
-          <div>
-            <button className="primary" onClick={() => run("create")}>
-              建立站點
-            </button>{" "}
-            <button onClick={() => run("open")}>開啟站點</button>
-          </div>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
+        </nav>
+        <button disabled={busy} onClick={() => select()}>
+          關閉站點
+        </button>
+      </aside>
+      <section>
+        <header>
+          <span role="status">
+            {busy
+              ? "處理中…"
+              : dirty
+                ? "未保存"
+                : post.id
+                  ? "已保存 " + new Date(post.updated).toLocaleTimeString()
+                  : "新文章"}
+          </span>
+          <button
+            disabled={busy || !dirty}
+            className="primary"
+            onClick={() => run("save")}
+          >
+            保存
+          </button>
+          {error && dirty && (
+            <button disabled={busy} onClick={() => run("save", true)}>
+              另存新文章
+            </button>
+          )}
+        </header>
+        {alert}
+        <article>
+          <input
+            aria-label="標題"
+            placeholder="文章標題"
+            disabled={busy}
+            value={post.title}
+            onChange={(e) => setPost({ ...post, title: e.target.value })}
+          />
+          <textarea
+            aria-label="正文"
+            placeholder="用 Markdown 寫下第一段…"
+            disabled={busy}
+            value={post.body}
+            onChange={(e) => setPost({ ...post, body: e.target.value })}
+          />
+        </article>
+      </section>
     </main>
   );
 }
