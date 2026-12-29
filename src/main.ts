@@ -1,6 +1,19 @@
 import { pathToFileURL } from "node:url";
 import { inspect, migrate } from "./migrate";
-import { settings, importImage } from "./store";
+import { settings, importImage, deleteMedia } from "./store";
+import {
+  rememberPostTerms,
+  saveCategory,
+  deleteCategory,
+  sortCategories,
+  saveTag,
+  deleteTag,
+  sortTags,
+  saveMenu,
+  deleteMenu,
+  sortMenus,
+} from "./catalog";
+import { loadSite } from "./site";
 import { build, serve } from "./preview";
 import { shell } from "electron";
 import { save } from "./posts";
@@ -46,15 +59,9 @@ import { dialog, ipcMain } from "electron";
 import { workspace, Problem, requireValid } from "./store";
 import { readRecent, writeRecent } from "./prefs";
 import { realpathSync } from "node:fs";
-import type { Result, Action, Site } from "./api";
+import type { Result, Action, Site, Term, MenuItem } from "./api";
 function payload(site: ReturnType<typeof workspace>): Site {
-  return {
-    id: site.id,
-    title: site.title,
-    theme: site.theme,
-    root: site.root,
-    posts: list(site.root),
-  };
+  return loadSite(site.root);
 }
 function remember(site: ReturnType<typeof workspace>) {
   writeRecent(realpathSync(app.getPath("userData")), {
@@ -77,7 +84,18 @@ function register(win: BrowserWindow) {
     async (
       e,
       action: Action,
-      data: { title: string; theme: string; siteId: string; post: Post },
+      data: {
+        title: string;
+        theme: string;
+        description: string;
+        siteId: string;
+        post: Post;
+        term: Term;
+        menu: MenuItem;
+        ids: string[];
+        id: string;
+        file: string;
+      },
     ): Promise<Result> => {
       if (
         busy ||
@@ -117,7 +135,17 @@ function register(win: BrowserWindow) {
           action === "build" ||
           action === "preview" ||
           action === "reveal" ||
-          action === "save"
+          action === "save" ||
+          action === "categorySave" ||
+          action === "categoryDelete" ||
+          action === "categorySort" ||
+          action === "tagSave" ||
+          action === "tagDelete" ||
+          action === "tagSort" ||
+          action === "menuSave" ||
+          action === "menuDelete" ||
+          action === "menuSort" ||
+          action === "mediaDelete"
         ) {
           requireValid(
             current &&
@@ -147,12 +175,17 @@ function register(win: BrowserWindow) {
                 },
               ],
             });
-            return pick.canceled
-              ? {}
-              : { image: importImage(current.root, pick.filePaths[0]) };
+            if (pick.canceled) return {};
+            const image = importImage(current.root, pick.filePaths[0]);
+            return { image, site: payload(current) };
           }
           if (action === "settings") {
-            current = settings(current, data.title, data.theme);
+            current = settings(
+              current,
+              data.title,
+              data.theme,
+              data.description ?? current.description,
+            );
             return { site: payload(current) };
           }
           if (action === "build") {
@@ -163,7 +196,25 @@ function register(win: BrowserWindow) {
             preview = await serve(out);
             return { url: preview.url };
           }
-          return { saved: save(current.root, data.post) };
+          if (action === "save") {
+            const saved = save(current.root, data.post);
+            rememberPostTerms(current.root, saved.category, saved.tags);
+            return { saved, site: payload(current) };
+          }
+          if (action === "categorySave") saveCategory(current.root, data.term);
+          else if (action === "categoryDelete")
+            deleteCategory(current.root, data.id);
+          else if (action === "categorySort")
+            sortCategories(current.root, data.ids);
+          else if (action === "tagSave") saveTag(current.root, data.term);
+          else if (action === "tagDelete") deleteTag(current.root, data.id);
+          else if (action === "tagSort") sortTags(current.root, data.ids);
+          else if (action === "menuSave") saveMenu(current.root, data.menu);
+          else if (action === "menuDelete") deleteMenu(current.root, data.id);
+          else if (action === "menuSort") sortMenus(current.root, data.ids);
+          else if (action === "mediaDelete")
+            deleteMedia(current.root, data.file, list(current.root));
+          return { site: payload(current) };
         }
         requireValid(
           action === "inspect" ||
