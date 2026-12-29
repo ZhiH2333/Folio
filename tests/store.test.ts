@@ -28,3 +28,31 @@ test("YAML roundtrip and stale writes", () => {
   expect(() => save(dir, a)).toThrow("變更");
   expect(list(dir)).toEqual([b]);
 });
+import * as fs from "node:fs";
+test("permission denial leaves old article and backup recoverable", () => {
+  const root = temp();
+  workspace(root, true);
+  const dir = join(root, "posts"),
+    a = save(root, blank);
+  const file = join(dir, a.id + ".md");
+  const before = fs.readFileSync(file);
+  fs.chmodSync(dir, 0o500);
+  try {
+    expect(() => save(root, { ...a, title: "失敗" })).toThrow(/EACCES|EPERM/);
+  } finally {
+    fs.chmodSync(dir, 0o700);
+  }
+  expect(fs.readFileSync(file)).toEqual(before);
+  save(root, { ...a, title: "成功" });
+  const bak = fs.readdirSync(dir).find((f) => f.endsWith(".bak"))!;
+  expect(fs.readFileSync(join(dir, bak))).toEqual(before);
+  fs.writeFileSync(file + ".interrupted", "partial");
+  expect(list(root)[0].title).toBe("成功");
+});
+test("reject indirect paths and invalid input", () => {
+  const root = temp();
+  workspace(root, true);
+  expect(() => save(root, { ...blank, title: " " })).toThrow("標題");
+  fs.symlinkSync(join(root, "site.json"), join(root, "posts", "foreign.md"));
+  expect(() => list(root)).toThrow("連結");
+});

@@ -21,3 +21,7 @@ P0-001 至 004 已審查。產品負責人批准 ADR 01–04，git diff --check 
 - P1-003 · 以 Markdown 檔頭重建文章列表。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。驗證 YAML 往返及衝突拒寫。 下一步 P1-004。前一提交 83afba7。
 
 - P1-004 · 編輯保存並驗證重啟讀回。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P1-005。前一提交 58f4674。
+
+Phase 1 審查以單寫者本機目錄為界。同步掃描大型站點可能卡頓，外部程式同時寫入仍有競爭風險。目錄選擇與離開確認以測試替身回覆，檔案、IPC、重啟皆真實。
+
+- P1-005 · 拒寫與中斷恢復及取消離開回歸。Linux x64 執行 npm run check 通過（ESLint、tsc、Vite、esbuild、Vitest、Playwright Electron 兩次啟動）。 下一步 P2-001。前一提交 46d2e0a。

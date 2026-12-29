@@ -21,6 +21,18 @@ app.whenReady().then(() => {
   win.webContents.session.setPermissionRequestHandler((_w, _p, cb) =>
     cb(false),
   );
+  win.webContents.on("will-prevent-unload", (e) => {
+    if (
+      dialog.showMessageBoxSync(win, {
+        type: "warning",
+        buttons: ["返回編輯", "放棄並關閉"],
+        defaultId: 0,
+        cancelId: 0,
+        message: "尚有未保存內容或操作進行中。返回編輯可先保存。",
+      }) === 1
+    )
+      e.preventDefault();
+  });
   register(win);
   win.loadFile(path.join(__dirname, "index.html"));
 });

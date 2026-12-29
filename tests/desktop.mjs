@@ -38,6 +38,16 @@ for (let i = 0; i < 2; i++) {
       assert.equal(await page.getByLabel("標題").inputValue(), "山谷");
       assert.equal(await page.getByLabel("正文").inputValue(), "**雨後**");
     }
+    if (i) {
+      await page.getByLabel("正文").fill("保留文字");
+      await app.evaluate(({ dialog, BrowserWindow }) => {
+        dialog.showMessageBoxSync = () => 0;
+        BrowserWindow.getAllWindows()[0].close();
+      });
+      await page.getByText("未保存").waitFor({ timeout: 3000 });
+      assert.equal(await page.getByLabel("正文").inputValue(), "保留文字");
+      await page.getByLabel("正文").fill("**雨後**");
+    }
     console.log("desktop launch", i + 1);
   } finally {
     await app.close();
